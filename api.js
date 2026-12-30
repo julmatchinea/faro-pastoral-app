@@ -64,6 +64,7 @@ export async function enlaceArchivo(ruta, bajar) {
   return C.url + '/storage/v1' + r.signedURL + (bajar ? '&download=' + encodeURIComponent(bajar) : '');
 }
 
+export const avisar = (que, cual) => conSesion('/functions/v1/avisar', { metodo: 'POST', cuerpo: { que, cual } });
 export const enviarCodigo = correo => pedir('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { metodo: 'POST', cuerpo: { email: correo, create_user: true } });
 export const usarCodigo = async (correo, codigo) => guardar(await pedir('/auth/v1/verify', { metodo: 'POST', cuerpo: { type: 'email', email: correo, token: codigo } }));
 export async function salir() {
