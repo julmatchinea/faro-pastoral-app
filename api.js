@@ -11,10 +11,10 @@ export const miCuenta = () => { // «sub» del token; quien decide de verdad es 
   const p = leer().a.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
   return JSON.parse(atob(p)).sub;
 };
-async function pedir(ruta, { metodo = 'GET', cuerpo, token, extra } = {}) {
+async function pedir(ruta, { metodo = 'GET', cuerpo, archivo, token, extra } = {}) {
   let r;
   try {
-    r = await fetch(C.url + ruta, { method: metodo, cache: 'no-store', body: cuerpo && JSON.stringify(cuerpo),
+    r = await fetch(C.url + ruta, { method: metodo, cache: 'no-store', body: archivo || (cuerpo && JSON.stringify(cuerpo)),
       headers: { apikey: C.clave, ...(cuerpo && { 'Content-Type': 'application/json' }), ...(token && { Authorization: 'Bearer ' + token }), ...extra } });
   } catch { throw new SinRed(); }
   const t = await r.text(); let d = null; try { d = t && JSON.parse(t); } catch { /* no era JSON */ }
@@ -34,11 +34,12 @@ async function token(vencido) {
     return leer().a;
   });
 }
-async function datos(ruta, o = {}) {
+async function conSesion(ruta, o) {
   const t = await token();
-  try { return await pedir('/rest/v1/' + ruta, { ...o, token: t }); }
-  catch (e) { if (e.estado !== 401) throw e; return pedir('/rest/v1/' + ruta, { ...o, token: await token(t) }); }
+  try { return await pedir(ruta, { ...o, token: t }); }
+  catch (e) { if (e.estado !== 401) throw e; return pedir(ruta, { ...o, token: await token(t) }); }
 }
+const datos = (ruta, o = {}) => conSesion('/rest/v1/' + ruta, o);
 const DEVUELVE = { Prefer: 'return=representation' };
 // Una regla que no deja cambiar algo responde «cero filas», no un error: aquí se vuelve error.
 const alguna = d => { if (!d?.length) throw new Error('Sin permiso'); return d[0]; };
@@ -53,6 +54,15 @@ export const quitar = async (tabla, q) => alguna(await datos(`${tabla}?${q}`, { 
 export const crear = async (tabla, x) => alguna(await datos(tabla, { metodo: 'POST', cuerpo: x, extra: DEVUELVE }));
 export const cambiar = async (tabla, q, x) => alguna(await datos(`${tabla}?${q}`, { metodo: 'PATCH', cuerpo: x, extra: DEVUELVE }));
 export const funcion = (f, x = {}) => datos('rpc/' + f, { metodo: 'POST', cuerpo: x });
+
+// Archivos: almacén privado. Para abrir uno se pide un enlace que dura un minuto.
+const ALMACEN = '/storage/v1/object/';
+export const subirArchivo = (ruta, a, tipo) => conSesion(ALMACEN + 'archivos/' + ruta, { metodo: 'POST', archivo: a, extra: { 'Content-Type': tipo, 'x-upsert': 'false' } });
+export const borrarArchivo = ruta => conSesion(ALMACEN + 'archivos', { metodo: 'DELETE', cuerpo: { prefixes: [ruta] } });
+export async function enlaceArchivo(ruta, bajar) {
+  const r = await conSesion(ALMACEN + 'sign/archivos/' + ruta, { metodo: 'POST', cuerpo: { expiresIn: 60 } });
+  return C.url + '/storage/v1' + r.signedURL + (bajar ? '&download=' + encodeURIComponent(bajar) : '');
+}
 
 export const enviarCodigo = correo => pedir('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { metodo: 'POST', cuerpo: { email: correo, create_user: true } });
 export const usarCodigo = async (correo, codigo) => guardar(await pedir('/auth/v1/verify', { metodo: 'POST', cuerpo: { type: 'email', email: correo, token: codigo } }));

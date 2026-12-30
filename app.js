@@ -1,5 +1,5 @@
 import C from './config.js';
-import * as api from './api.js?v=2';
+import * as api from './api.js?v=3';
 class Aviso extends Error{} // mensaje que se le enseña a la persona
 const I={inicio:'<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>',grupos:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 8M18 14c3 1 4 3 4 7"/>',cal:'<path d="M3 5h18v16H3zM3 10h18M8 2v5M16 2v5"/>',seg:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/>',yo:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>'};
 const $=x=>document.getElementById(x);
@@ -47,7 +47,7 @@ async function cargar(){
 }
 // Después de guardar algo en administración se vuelve a leer todo. Si falla la lectura, lo guardado ya está guardado.
 async function refresca(t){try{await cargar()}catch(e){if(e instanceof api.SinSesion)throw e}if(t)msj(t)}
-let reloj;const msj=t=>{$('m').innerHTML=`<div class="msj">${esc(t)}</div>`;clearTimeout(reloj);reloj=setTimeout(()=>$('m').innerHTML='',3200)};
+let reloj;const msj=(t,ms=3200)=>{$('m').innerHTML=`<div class="msj">${esc(t)}</div>`;clearTimeout(reloj);reloj=setTimeout(()=>$('m').innerHTML='',ms)};
 const cab=(h,p)=>`<header class="cab"><div><h1>${esc(h)}</h1>${p?`<p>${esc(p)}</p>`:''}</div><img src="img/logo.png" alt="${esc(C.iglesia)}"></header>`;
 const nada=t=>`<div class="caja"><p>${t}</p></div>`;
 const tarj=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now());return `<button class="grupo" data-a="grupo" data-v="${g.id}" style="background-image:url(img/${foto(g)})"><span><b>${esc(g.nombre)}</b>${e?`${diaLargo(e.empieza)}, ${hora(e.empieza)}`:esc(g.descripcion)}</span></button>`};
@@ -60,6 +60,9 @@ const nuevaFecha=t=>`<details class="caja"><summary>${t}</summary><form data-f="
 const filaPersona=(p,extra='')=>`<div class="fila" data-n="${esc(p.nombre.toLowerCase())}"><button class="fila" style="padding:0;border:0" data-a="persona" data-v="${p.id}"><div class="ini">${ini(p.nombre)}</div><div><b>${esc(p.nombre)}</b><small>${esc(detalle(p))}</small></div></button>${extra}</div>`;
 const detalle=p=>[!p.activa&&'Acceso cerrado',D.cargos.some(c=>c.persona_id===p.id&&c.cargo==='pastor')?'Pastor':D.cargos.some(c=>c.persona_id===p.id)&&'Administración',D.membresias.filter(m=>m.persona_id===p.id&&grupo(m.grupo_id)).map(m=>grupo(m.grupo_id).nombre+(m.rol==='lider'?' (líder)':'')).join(', ')].filter(Boolean).join(' · ')||'Sin grupo';
 const administrar=()=>admin()?`<section><h2>Administrar</h2><div class="caja"><button class="fila" data-a="ir" data-v="personas"><div class="ini">${D.personas.length}</div><div><b>Personas</b><small>${D.solicitudes_acceso.length?`${D.solicitudes_acceso.length} esperan que les den acceso`:'Agregar, corregir y dar acceso'}</small></div></button><button class="fila" data-a="ir" data-v="grupos"><div class="ini">${D.grupos.length}</div><div><b>Grupos</b><small>Crear grupos y poner a su gente</small></div></button></div></section>`:'';
+// Archivos que se pueden subir. Los que el teléfono sabe enseñar se abren; los de Office se bajan.
+const TIPOS={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'},SEVE=['pdf','jpg','jpeg','png','webp'],MEGAS=15;
+const ext=n=>(/\.([^.\/]+)$/.exec(n)?.[1]||'').toLowerCase();
 const error=()=>S.error?`<p class="error" role="alert">${esc(S.error)}</p>`:'';
 
 const P={
@@ -83,7 +86,7 @@ grupo:()=>{const g=grupo(S.g),lid=pastor()||dirijo(g.id),l=lideres(g.id),dentro=
  avisos:()=>(lid?`<form class="caja" data-f="aviso"><label for="av">Escribir al grupo</label><textarea id="av" rows="2" maxlength="2000" required placeholder="Tu aviso"></textarea><div class="btns"><button class="b b3">Publicar aviso</button></div></form>`:'')+(D.avisos.filter(a=>a.grupo_id===g.id).map(a=>`<div class="caja"><b>${esc(nombre(a.autor,'Equipo pastoral'))}</b> <span class="nota">${cuando(a.creado)}</span><p class="tx">${esc(a.texto)}</p>${lid?quita('quitaAviso',a.id):''}</div>`).join('')||nada('Todavía no hay avisos.')),
  fechas:()=>{const e=D.eventos.filter(x=>x.grupo_id===g.id),u=D.turnos.filter(x=>x.grupo_id===g.id);return (lid?nuevaFecha('Agregar una fecha'):'')+(e.length?`<div class="caja">${e.map(evento).join('')}</div>`:nada('No hay fechas próximas.'))+(lid?`<details class="caja"><summary>Poner un turno</summary><form data-f="turno"><div class="campo"><label for="tp">¿Quién sirve?</label><select id="tp" required><option value="">Elegir…</option>${orden(miembros(g.id).map(m=>persona(m.persona_id)).filter(p=>p?.activa)).map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select></div><div class="campo"><label for="tt">¿En qué?</label><input type="text" id="tt" required minlength="2" maxlength="160" placeholder="Bienvenida, sonido, café…"></div>${diaHora('t')}<div class="btns"><button class="b b1">Poner turno</button></div></form></details>`:'')+(u.length?`<h2>Quién sirve</h2><div class="caja">${u.map(x=>`<div class="fila"><div class="ini">${ini(nombre(x.persona_id,'?'))}</div><div><b>${esc(nombre(x.persona_id,''))}</b><small>${esc(x.tarea)} · ${f(x.empieza,{day:'numeric',month:'short'})}, ${hora(x.empieza)}<br>${{confirmo:'Confirmó',no_puedo:'No puede: busca quién cubra'}[x.respuesta]||'Sin contestar'}</small></div>${lid?quita('quitaTurno',x.id):''}</div>`).join('')}</div>`:'')},
  gente:()=>{const m=miembros(g.id),d=new Set(m.map(x=>x.persona_id)),fuera=orden(D.personas.filter(p=>!d.has(p.id)&&p.activa));return `<div class="caja">${orden(m.map(x=>persona(x.persona_id)).filter(Boolean)).map(p=>filaPersona(p,pastor()||m.find(x=>x.persona_id===p.id).rol!=='lider'?quita('saca',g.id+' '+p.id,'Sacar'):'')).join('')||'<p>Todavía no hay nadie.</p>'}${m.length?'<p class="nota sep">Al sacar a alguien se borran su asistencia y sus turnos de ese grupo.</p>':''}${fuera.length?`<div class="campo"><label for="ga">Agregar al grupo</label><select id="ga" data-c="meteAqui" data-v="${g.id}"><option value="">Elegir…</option>${fuera.map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join('')}</select></div>`:''}</div><details class="caja"><summary>Cambiar nombre o cerrar</summary><form data-f="grupo"><div class="campo"><label for="gn">Nombre</label><input type="text" id="gn" required minlength="2" maxlength="120" value="${esc(g.nombre)}"></div><div class="campo"><label for="gd">Descripción corta</label><input type="text" id="gd" maxlength="160" value="${esc(g.descripcion)}"></div><div class="btns"><button class="b b1">Guardar</button></div></form><div class="btns"><button class="b b4" data-a="cierraGrupo" data-v="${g.id}" data-seguro>Cerrar este grupo</button></div><p class="nota sep">Cerrar no borra nada. Se puede abrir otra vez.</p></details>`},
- archivos:()=>{const a=D.archivos.filter(x=>x.grupo_id===g.id);return a.length?`<div class="caja">${a.map(x=>`<div class="fila"><div class="tipo">${esc((x.ruta.split('.').pop()||'').slice(0,4).toUpperCase())}</div><div><b>${esc(x.nombre)}</b><small>${cuando(x.creado)}</small></div></div>`).join('')}</div>`:nada('Todavía no hay archivos.')},
+ archivos:()=>{const a=D.archivos.filter(x=>x.grupo_id===g.id);return (lid?`<form class="caja" data-f="archivo"><label for="ar">Subir un archivo</label><input type="file" id="ar" required accept="${Object.keys(TIPOS).map(x=>'.'+x).join(',')}"><div class="campo"><label for="an">Nombre para el grupo</label><input type="text" id="an" maxlength="160" placeholder="Guía del maestro, lección 3" autocomplete="off"></div><div class="btns"><button class="b b1">Subir archivo</button></div><p class="nota sep">PDF, fotos, Word, Excel o PowerPoint, hasta ${MEGAS} MB. Lo ven las personas de este grupo y los pastores.</p></form>`:'')+(a.length?`<div class="caja">${a.map(x=>`<div class="fila"><button class="fila" style="padding:0;border:0" data-a="abreArchivo" data-v="${x.id}"><div class="tipo">${esc(ext(x.ruta).slice(0,4).toUpperCase())}</div><div><b style="overflow-wrap:anywhere">${esc(x.nombre)}</b><small>${cuando(x.creado)} · ${SEVE.includes(ext(x.ruta))?'Toca para abrir':'Toca para bajar'}</small></div></button>${lid?quita('quitaArchivo',x.id):''}</div>`).join('')}</div>`:nada('Todavía no hay archivos.'))},
  asist:()=>{const m=miembros(g.id).filter(x=>persona(x.persona_id)).sort((a,b)=>nombre(a.persona_id).localeCompare(nombre(b.persona_id),'es')),r=p=>D.asistencia.find(a=>a.grupo_id===g.id&&a.persona_id===p&&a.fecha===hoy());
   return `<h2>¿Quién vino hoy?</h2><div class="caja">${m.map(x=>{const a=r(x.persona_id),n=nombre(x.persona_id);return `<div class="fila"><div class="ini">${ini(n)}</div><div><b>${esc(n)}</b></div><button class="marca" data-a="vino" data-v="${x.persona_id}" aria-pressed="${!!a?.vino}" aria-label="${esc(n)}: ${a?a.vino?'vino':'faltó':'sin marcar'}">${a?a.vino?'Vino':'Faltó':'Marcar'}</button></div>`}).join('')}</div><p class="nota">Vinieron ${m.filter(x=>r(x.persona_id)?.vino).length} de ${m.length}. Se guarda solo.</p>`}};
  return `<div class="foto" style="background-image:url(img/${foto(g)})"><button class="volver" data-a="ir" data-v="grupos">Volver</button><div><h1>${esc(g.nombre)}</h1><p>${l.length?'Líder: '+esc(l.join(', ')):'Sin líder todavía'}</p></div></div><div class="pest" role="tablist">${t.map(x=>`<button role="tab" aria-selected="${S.t===x[0]}" data-a="pest" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><section>${c[S.t]()}</section>`},
@@ -127,6 +130,10 @@ cargo:async v=>{const n=$('pr').value,a=D.cargos.filter(c=>c.persona_id===v);if(
 acceso:async v=>{await api.cambiar('personas','id=eq.'+v,{activa:!persona(v).activa});await refresca('Guardado')},
 abrirGrupo:async v=>{await api.cambiar('grupos','id=eq.'+v,{activo:true});await refresca('Grupo abierto')},
 cierraGrupo:async v=>{await api.cambiar('grupos','id=eq.'+v,{activo:false});S.p='grupos';await refresca('Grupo cerrado');return true},
+abreArchivo:async v=>{const x=D.archivos.find(a=>a.id===v),ve=SEVE.includes(ext(x.ruta)),w=ve?window.open('','_blank'):null; // la ventana se abre con el toque; si espera, el teléfono la bloquea
+ try{const u=await api.enlaceArchivo(x.ruta,ve?'':x.nombre.toLowerCase().endsWith('.'+ext(x.ruta))?x.nombre:x.nombre+'.'+ext(x.ruta));if(w){w.opener=null;w.location.replace(u)}else location.href=u}
+ catch(e){w?.close();if(e.estado===400||e.estado===404)throw new Aviso('Ese archivo ya no está. Cierra y abre la App.');throw e}},
+quitaArchivo:async v=>{const x=D.archivos.find(a=>a.id===v);await api.borrarArchivo(x.ruta);await api.quitar('archivos','id=eq.'+v);uno('archivos',v);msj('Archivo quitado')},
 quitaAviso:async v=>{await api.quitar('avisos','id=eq.'+v);uno('avisos',v);msj('Aviso quitado')},
 quitaEvento:async v=>{await api.quitar('eventos','id=eq.'+v);uno('eventos',v);msj('Fecha quitada')},
 quitaTurno:async v=>{await api.quitar('turnos','id=eq.'+v);uno('turnos',v);msj('Turno quitado')},
@@ -158,6 +165,14 @@ turno:async()=>{const t=$('tt').value.trim();if(t.length<2)throw new Aviso('Escr
 aviso:async()=>{const t=$('av').value.trim();if(!t)return;D.avisos.unshift(await api.crear('avisos',{grupo_id:S.g,autor:D.yo.id,texto:t}));msj('Aviso publicado')},
 abre:async()=>{const d=$('sd').value.trim().replace(/\s+/g,' '),m=$('sm').value;if(m==='Otro'&&d.length<2)throw new Aviso('Escribe el motivo en el detalle');
  D.seguimientos.unshift(await api.crear('seguimientos',{persona_id:S.sp,grupo_id:$('sg').value||null,motivo:m==='Otro'?d:m+(d?': '+d:''),responsable:$('sr').value||null}));S.p='seg';msj('Seguimiento abierto');return true},
+archivo:async()=>{const a=$('ar').files[0],e=ext(a?.name||'');if(!a)return;
+ if(!Object.hasOwn(TIPOS,e))throw new Aviso('Ese tipo de archivo no se puede subir. Usa PDF, foto, Word, Excel o PowerPoint.');
+ if(a.size>MEGAS*1048576)throw new Aviso(`Ese archivo pesa más de ${MEGAS} MB. Busca uno más liviano.`);
+ if(!a.size)throw new Aviso('Ese archivo está vacío.');
+ const g=S.g,n=($('an').value.trim()||a.name.slice(0,-e.length-1).trim()||'Archivo').slice(0,160),ruta=`${g}/${crypto.randomUUID()}.${e}`;msj('Subiendo… No cierres la App.',120000);
+ await api.subirArchivo(ruta,a,TIPOS[e]);
+ try{D.archivos.unshift(await api.crear('archivos',{grupo_id:g,nombre:n,ruta,autor:D.yo.id}))}catch(x){api.borrarArchivo(ruta).catch(()=>{});throw x}
+ msj('Archivo subido')},
 pedir:async()=>{await api.funcion('pedir_llamada',{grupo:$('q').value||null});msj('Pedido enviado')}};
 async function haz(accion,quien){
   if(ocupado)return; ocupado=true; const b=quien.matches('form')?quien.querySelector('.b'):quien; b.disabled=true;
@@ -178,7 +193,7 @@ const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 document.addEventListener('input',e=>{if(e.target.id==='bu')for(const x of $('lp').children)x.hidden=!llano(x.dataset.n).includes(llano(e.target.value.trim()))});
 document.addEventListener('submit',e=>{e.preventDefault();haz(()=>F[e.target.dataset.f](),e.target)});
 // Al volver a la App se traen los cambios, sin borrar lo que se esté escribiendo.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&S.p!=='abre'&&Date.now()-cargado>60000&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName))haz(async()=>{await cargar()},$('n'))});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&S.p!=='abre'&&!$('ar')&&Date.now()-cargado>60000&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName))haz(async()=>{await cargar()},$('n'))});
 
 pinta(); const enlace=api.deEnlace();
 if(enlace==='error')S.error='Ese enlace ya venció. Pide otro.';
