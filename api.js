@@ -43,6 +43,13 @@ const DEVUELVE = { Prefer: 'return=representation' };
 // Una regla que no deja cambiar algo responde «cero filas», no un error: aquí se vuelve error.
 const alguna = d => { if (!d?.length) throw new Error('Sin permiso'); return d[0]; };
 export const lista = (tabla, q = 'select=*') => datos(`${tabla}?${q}`);
+// Supabase entrega hasta mil filas por pedido: aquí se piden todas.
+export async function listaTodo(tabla, q) {
+  const t = []; let r;
+  do { r = await lista(tabla, `${q}&limit=1000&offset=${t.length}`); t.push(...r); } while (r.length === 1000);
+  return t;
+}
+export const quitar = async (tabla, q) => alguna(await datos(`${tabla}?${q}`, { metodo: 'DELETE', extra: DEVUELVE }));
 export const crear = async (tabla, x) => alguna(await datos(tabla, { metodo: 'POST', cuerpo: x, extra: DEVUELVE }));
 export const cambiar = async (tabla, q, x) => alguna(await datos(`${tabla}?${q}`, { metodo: 'PATCH', cuerpo: x, extra: DEVUELVE }));
 export const funcion = (f, x = {}) => datos('rpc/' + f, { metodo: 'POST', cuerpo: x });
