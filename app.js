@@ -134,7 +134,7 @@ const persGrupo=v=>{const [g,p]=v.split(' ');return `grupo_id=eq.${g}&persona_id
 // Acciones. Las que devuelven true vuelven arriba.
 const A={
 ir:v=>{S.p=v;S.g=null;return true},grupo:v=>{S.p='grupo';S.g=v;S.t='avisos';return true},pest:v=>{S.t=v},
-otroCorreo:()=>{S.p='entrar';S.error='';return true},otra:async()=>{await cargar();return true},
+otroCorreo:()=>{olvidaEspera();S.p='entrar';S.error='';return true},otra:async()=>{await cargar();return true},
 lengua:async(v,b)=>{ponLengua(v||b.value);if(D&&AV==='activo')miraAvisos().catch(()=>{})},
 ahoraNo:()=>{localStorage.setItem('faro-ahora-no','1')},
 apagaAvisos:async()=>{await apagaAvisos();AV='apagado';localStorage.setItem('faro-ahora-no','1');msj('{{Avisos apagados en este teléfono}}')},
@@ -167,10 +167,13 @@ hecho:async(v,b)=>{await api.crear('atenciones',{seguimiento_id:v,tipo:b.dataset
 abrirSeg:v=>{S.p='abre';S.sp=v;S.sn={};return true},
 elige:()=>{S.sn=$('sm')?{m:$('sm').value,d:$('sd').value,g:$('sg').value,r:$('sr').value}:{};S.sp=$('sp').value},
 asignar:async(v,b)=>{if(!b.value)return;cambia('seguimientos',await api.cambiar('seguimientos','id=eq.'+v,{responsable:b.value}));avisa('seguimiento',v);msj('{{Asignado}}')}};
+// Si el teléfono cierra la App mientras se mira el correo, al volver sigue en la pantalla del código (vale una hora).
+const ESPERA='faro-espera',olvidaEspera=()=>localStorage.removeItem(ESPERA);
+const espera=()=>{try{const x=JSON.parse(localStorage.getItem(ESPERA)),t=Date.now()-x.t;return t>=0&&t<36e5&&x.c?x.c:null}catch{return null}};
 const F={
 correo:async()=>{const c=$('c').value.trim().toLowerCase();S.correo=c;S.error='';
- try{await api.enviarCodigo(c);S.p='codigo';return true}catch(e){if(e instanceof api.SinRed)throw e;S.error=e.estado===429?'{{Espera un minuto antes de pedir otro código.}}':'{{No pudimos enviar el código. Revisa el correo e inténtalo otra vez.}}'}},
-codigo:async()=>{S.error='';try{await api.usarCodigo(S.correo,$('c').value.replace(/\D/g,''))}catch(e){if(e instanceof api.SinRed)throw e;S.error=e.estado===429?'{{Demasiados intentos. Espera un minuto.}}':'{{Ese código no sirve o ya venció. Revísalo o pide otro.}}';return}await cargar();return true},
+ try{await api.enviarCodigo(c);localStorage.setItem(ESPERA,JSON.stringify({c,t:Date.now()}));S.p='codigo';return true}catch(e){if(e instanceof api.SinRed)throw e;S.error=e.estado===429?'{{Espera un minuto antes de pedir otro código.}}':'{{No pudimos enviar el código. Revisa el correo e inténtalo otra vez.}}'}},
+codigo:async()=>{S.error='';try{await api.usarCodigo(S.correo,$('c').value.replace(/\D/g,''))}catch(e){if(e instanceof api.SinRed)throw e;S.error=e.estado===429?'{{Demasiados intentos. Espera un minuto.}}':'{{Ese código no sirve o ya venció. Revísalo o pide otro.}}';return}olvidaEspera();await cargar();return true},
 persona:async()=>{const n=$('pn').value.trim().replace(/\s+/g,' '),k={correo:$('pc').value.trim().toLowerCase()||null,telefono:$('pt').value.trim()||null};
  if(n.length<2)throw new Aviso('{{Escribe el nombre}}');
  if(k.correo&&D.contactos.some(c=>c.correo===k.correo&&c.persona_id!==S.per))throw new Aviso('{{Ese correo ya lo tiene otra persona}}');
@@ -222,4 +225,4 @@ const pide=/^#ver=(\w+)$/.exec(location.hash)?.[1];if(pide)history.replaceState(
 navigator.serviceWorker?.addEventListener('message',e=>haz(async()=>{if(!D||S.p==='abre'||$('ar')?.files.length)return;await cargar();ve(e.data?.ver);return true},$('n')));
 pinta(); const enlace=api.deEnlace();
 if(enlace==='error')S.error='{{Ese enlace ya venció. Pide otro.}}';
-if(api.haySesion())haz(async()=>{await cargar();ve(pide);return true},$('v'));else{S.p='entrar';pinta()}
+if(api.haySesion()){olvidaEspera();haz(async()=>{await cargar();ve(pide);return true},$('v'))}else{const c=enlace==='error'?null:espera();if(c)S.correo=c;S.p=c?'codigo':'entrar';pinta()}
