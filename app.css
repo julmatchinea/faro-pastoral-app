@@ -40,3 +40,14 @@ input[type=file]{width:100%;border:2px dashed #b9c4cd;border-radius:4px;padding:
 .campo{margin-top:12px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dos>*{min-width:0}summary{font-weight:700;font-size:18px;cursor:pointer;color:var(--marca)}
 .quita{flex:none;color:var(--alerta);font-weight:700;font-size:15px;min-height:44px;padding:8px 2px;text-align:right;max-width:104px}
 input:disabled{background:#eef2f5;color:var(--gris)}[hidden]{display:none!important}
+/* Familias */
+.ancho{display:block;width:100%}.clase{border-left:6px solid var(--azul)}.presente{border-left:6px solid var(--ok)}.aviso-borrador{border:2px solid var(--vivo)}
+.codigo{background:var(--marca);color:#fff;border-radius:8px;padding:14px;text-align:center;margin-top:12px}.codigo b{display:block;font-size:46px;font-weight:800;letter-spacing:8px;margin-right:-8px;line-height:1.15}.codigo span{font-size:15px}
+.documento{max-height:300px;overflow:auto;font-size:15px}.documento p{color:var(--tinta);margin-top:9px}.documento h3{font-size:16px}
+.acepto{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:0 0 12px;padding:4px 0}.acepto input{flex:none;width:24px;height:24px;accent-color:var(--azul)}form .campo+.acepto{margin-top:12px}
+.firma{font-size:20px!important;font-weight:600}input[type=number]{width:100%;border:2px solid #b9c4cd;border-radius:4px;padding:12px;background:#fff;font-size:16px}
+.corto{flex:none!important}.entrega{margin-top:14px}.entrega div{display:flex;gap:10px}.entrega input{min-width:0;flex:1}.entrega .b{flex:none}summary.chico{font-size:15px;color:var(--vivo-txt);padding:12px 0 4px;text-decoration:underline}
+.caja>.campo:first-child{margin-top:0}
+#imp{display:none}
+@media print{@page{margin:15mm}body{background:#fff;font-size:10.5pt;line-height:1.35}.tel{display:none}#imp{display:block;color:#000}#imp h1{font-size:16pt;margin-bottom:4pt}#imp h3{font-size:12pt}#imp p{margin-top:5pt}
+#imp table{width:100%;border-collapse:collapse;margin-top:10pt;break-inside:avoid}#imp th,#imp td{border:1px solid #777;padding:4pt 6pt;text-align:left;height:20pt}#imp th{width:36%}.firmas{display:flex;gap:24pt;margin-top:34pt;break-inside:avoid}.firmas div{border-top:1px solid #000;padding-top:3pt;flex:2}.firmas div+div{flex:1}}
