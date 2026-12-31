@@ -10,6 +10,8 @@ export const EN = {
   '¿Qué es?': 'What is it?', 'Reunión, ensayo, clase…': 'Meeting, rehearsal, class…', 'Día': 'Day', 'Hora': 'Time', 'Lugar (si hace falta)': 'Place (if needed)',
   'Repetir': 'Repeat', 'Solo ese día': 'That day only', 'Cada semana, 4 semanas': 'Every week, 4 weeks', 'Cada semana, 12 semanas': 'Every week, 12 weeks',
   'Agregar fecha': 'Add date', 'Agregar una fecha': 'Add a date', 'Agregar una fecha de la iglesia': 'Add a church-wide date',
+  'Agregar una fecha solo en la App': 'Add a date in the App only', 'Cada semana': 'Every week', 'Hora por confirmar': 'Time TBA', 'Hora y lugar por confirmar': 'Time and place TBA', 'Fecha tentativa': 'Tentative date', 'a': 'to',
+  'Buscando los eventos de la iglesia…': 'Loading church events…', 'No pudimos traer los eventos de la web de la iglesia. Inténtalo más tarde.': 'We couldn’t load the events from the church website. Try again later.', 'Ver todas las fechas': 'See all dates',
   'Acceso cerrado': 'Access closed', 'Pastor': 'Pastor', 'Administración': 'Administration', '(líder)': '(leader)', 'Sin grupo': 'No group',
   'Administrar': 'Manage', 'Personas': 'People', 'esperan que les den acceso': 'waiting for access', 'Agregar, corregir y dar acceso': 'Add, edit and give access',
   'Grupos': 'Groups', 'Crear grupos y poner a su gente': 'Create groups and add people',

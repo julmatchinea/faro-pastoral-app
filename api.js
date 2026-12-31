@@ -64,6 +64,16 @@ export async function enlaceArchivo(ruta, bajar) {
   return C.url + '/storage/v1' + r.signedURL + (bajar ? '&download=' + encodeURIComponent(bajar) : '');
 }
 
+// Eventos públicos de la web de la iglesia. Son solo texto: se revisan uno por uno y nada de ahí se ejecuta. No se envía la sesión.
+export async function deLaWeb() {
+  const r = await fetch(C.calendario, { cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout?.(10000) }); if (!r.ok) throw new Error('web ' + r.status);
+  const d = await r.json(), DIA = /^\d{4}-\d\d-\d\d$/, HORA = /^([01]\d|2[0-3]):[0-5]\d$/, t = x => typeof x === 'string' ? x.slice(0, 160) : '';
+  return {
+    servicios: d.servicios.filter(s => s.dia >= 0 && s.dia <= 6 && HORA.test(s.hora) && t(s.nombre)).slice(0, 20).map(s => ({ dia: +s.dia, hora: s.hora, es: t(s.nombre), en: t(s.nombre_en) || t(s.nombre) })),
+    eventos: d.eventos.filter(e => DIA.test(e.fecha) && !isNaN(Date.parse(e.fecha)) && t(e.titulo)).slice(0, 500).map(e => ({ dia: e.fecha, fin: DIA.test(e.fin) && !isNaN(Date.parse(e.fin)) && e.fin > e.fecha ? e.fin : e.fecha, hora: HORA.test(e.hora) ? e.hora : '',
+      es: t(e.titulo), en: t(e.titulo_en) || t(e.titulo), lugar: t(e.lugar), lugar_en: t(e.lugar_en) || t(e.lugar), cerrado: e.cerrado === true, tentativa: e.tentativa === true })),
+  };
+}
 export const avisar = (que, cual) => conSesion('/functions/v1/avisar', { metodo: 'POST', cuerpo: { que, cual } });
 export const enviarCodigo = correo => pedir('/auth/v1/otp?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { metodo: 'POST', cuerpo: { email: correo, create_user: true } });
 export const usarCodigo = async (correo, codigo) => guardar(await pedir('/auth/v1/verify', { metodo: 'POST', cuerpo: { type: 'email', email: correo, token: codigo } }));

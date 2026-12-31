@@ -1,6 +1,6 @@
 import C from './config.js';
-import * as api from './api.js?v=4';
-import {EN,trad,lengua,ponLengua} from './idioma.js?v=1';
+import * as api from './api.js?v=5';
+import {EN,trad,lengua,ponLengua} from './idioma.js?v=2';
 class Aviso extends Error{} // mensaje que se le enseña a la persona
 const I={inicio:'<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>',grupos:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 8M18 14c3 1 4 3 4 7"/>',cal:'<path d="M3 5h18v16H3zM3 10h18M8 2v5M16 2v5"/>',seg:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/>',yo:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>'};
 const $=x=>document.getElementById(x);
@@ -43,7 +43,7 @@ async function cargar(){
     turnos:`select=*&empieza=gte.${ayer}&order=empieza&limit=500`,asistencia:`select=*&fecha=gte.${mes}&order=fecha.desc&limit=1000`,seguimientos:'select=*&order=creado.desc&limit=500'};
   const TODO={personas:'select=id,nombre,usuario,activa&order=id',contactos:'select=*&order=persona_id',membresias:'select=*&order=grupo_id,persona_id'};
   const r=await Promise.all([...Object.entries(T).map(async([t,q])=>[t,await api.lista(t,q)]),...Object.entries(TODO).map(async([t,q])=>[t,await api.listaTodo(t,q)])]);
-  D=Object.fromEntries(r); D.cerrados=D.grupos.filter(g=>!g.activo); D.grupos=D.grupos.filter(g=>g.activo); const c=api.miCuenta(); D.yo=D.personas.find(p=>p.usuario===c); if(!cargado||AV==='no')await miraAvisos(); cargado=Date.now();
+  D=Object.fromEntries(r); D.cerrados=D.grupos.filter(g=>!g.activo); D.grupos=D.grupos.filter(g=>g.activo); const c=api.miCuenta(); D.yo=D.personas.find(p=>p.usuario===c); if(!cargado||AV==='no')await miraAvisos(); cargado=Date.now(); traeWeb();
   if(['cargando','entrar','codigo','pendiente','inactiva','sinred'].includes(S.p)||(S.p==='grupo'&&!grupo(S.g)))S.p='inicio';
 }
 // Después de guardar algo en administración se vuelve a leer todo. Si falla la lectura, lo guardado ya está guardado.
@@ -57,6 +57,27 @@ const nada=t=>`<div class="caja"><p>${t}</p></div>`;
 const tarj=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now());return `<button class="grupo" data-a="grupo" data-v="${g.id}" style="background-image:url(img/${foto(g)})"><span><b>${esc(g.nombre)}</b>${e?`${diaLargo(e.empieza)}, ${hora(e.empieza)}`:esc(g.descripcion)}</span></button>`};
 const quita=(a,v,t='{{Quitar}}')=>`<button class="quita" data-a="${a}" data-v="${v}" data-seguro>${t}</button>`;
 const puedeEvento=e=>pastor()||(e.grupo_id?dirijo(e.grupo_id):admin());
+// Eventos de la web de la iglesia. Llegan aparte: si la web falla, la App sigue igual.
+let W=null,webMal=false,webVez=0,todoCal=false;
+async function traeWeb(){
+  if(!C.calendario||Date.now()-webVez<(webMal?15000:600000))return; webVez=Date.now();
+  try{W=await api.deLaWeb();webMal=false}catch{webMal=true}
+  if(D&&S.p==='cal'&&$('cl'))$('cl').innerHTML=trad(listaCal());
+}
+const medio=d=>d+'T12:00:00Z', fd=(d,o)=>f(medio(d),{...o,timeZone:'UTC'}), horaDe=h=>f(`2000-01-01T${h}:00Z`,{hour:'numeric',minute:'2-digit',timeZone:'UTC'});
+const deWeb=e=>{const en=lengua==='en',l=en?e.lugar_en:e.lugar,falta=/por confirmar$|TBA$/i.test(l),largo=e.fin!==e.dia,mes=d=>fd(d,{month:'short'}).replace('.','').toUpperCase();
+ const dias=largo?`${fd(e.dia,{day:'numeric'})}–${fd(e.fin,{day:'numeric'})}`:fd(e.dia,{day:'numeric'}), que=e.cerrado?'':[!e.hora&&falta?'{{Hora y lugar por confirmar}}':e.hora?horaDe(e.hora):'{{Hora por confirmar}}',!e.hora&&falta?'':esc(l)].filter(Boolean).join(' · ');
+ return `<div class="fila"><div class="dia${largo?' largo':''}">${dias}<small>${mes(e.dia)}${mes(e.fin)!==mes(e.dia)?'–'+mes(e.fin):''}</small></div><div><b>${esc(en?e.en:e.es)}</b><small>${mayus(fd(e.dia,{weekday:'long'}))}${largo?' {{a}} '+fd(e.fin,{weekday:'long'}):''}${que?(e.hora?', ':' · ')+que:''}${e.tentativa?' · {{Fecha tentativa}}':''}</small></div></div>`};
+function listaCal(){
+  const hasta=masDias(hoy(),60), h24=d=>new Intl.DateTimeFormat('en-GB',{timeZone:C.zona,hour:'2-digit',minute:'2-digit'}).format(new Date(d));
+  const web=(W?.eventos||[]).filter(e=>e.fin>=hoy()), l=[...web.map(e=>({d:e.dia,h:e.hora||'99',x:e,w:1})),...D.eventos.map(e=>({d:fecha(e.empieza),h:h24(e.empieza),x:e}))].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  const ve=todoCal?l:l.filter(y=>y.d<=hasta), meses=new Map(); for(const y of ve){const m=(y.d<hoy()?hoy():y.d).slice(0,7);meses.set(m,[...(meses.get(m)||[]),y])}
+  return (W?.servicios.length?`<h2>{{Cada semana}}</h2><div class="caja">${W.servicios.map(s=>`<div class="fila"><div><b>${esc(lengua==='en'?s.en:s.es)}</b><small>${mayus(fd('2023-01-0'+(s.dia+1),{weekday:'long'}))}, ${horaDe(s.hora)}</small></div></div>`).join('')}</div>`:'')
+    +[...meses].map(([m,y])=>`<h2>${mayus(fd(m+'-01',{month:'long',year:'numeric'}))}</h2><div class="caja">${y.map(z=>z.w?deWeb(z.x):evento(z.x)).join('')}</div>`).join('')
+    +(ve.length?'':C.calendario&&!W&&!webMal?nada('{{Buscando los eventos de la iglesia…}}'):nada('{{No hay fechas próximas.}}'))
+    +(webMal&&!W?'<p class="nota">{{No pudimos traer los eventos de la web de la iglesia. Inténtalo más tarde.}}</p>':'')
+    +(l.length>ve.length?'<button class="enlace" data-a="todoCal">{{Ver todas las fechas}}</button>':'');
+}
 const evento=e=>`<div class="fila"><div class="dia">${f(e.empieza,{day:'numeric'})}<small>${f(e.empieza,{month:'short'}).replace('.','').toUpperCase()}</small></div><div><b>${esc(e.titulo)}</b><small>${mayus(f(e.empieza,{weekday:'long'}))}, ${hora(e.empieza)}${e.grupo_id&&S.p==='cal'?' · '+esc(grupo(e.grupo_id)?.nombre):''}${e.lugar?' · '+esc(e.lugar):''}</small></div>${puedeEvento(e)?quita('quitaEvento',e.id):''}</div>`;
 const portada=x=>`<div class="foto" style="height:330px;background-image:url(img/abrazo.jpg)"><div><h1>{{Aquí nadie camina solo}}</h1><p>${esc(C.iglesia)}</p></div></div><section>${x}<div class="sep">${cambiaLengua()}</div></section>`;
 const diaHora=(id)=>`<div class="dos campo"><div><label for="${id}d">{{Día}}</label><input type="date" id="${id}d" required min="${hoy()}"></div><div><label for="${id}h">{{Hora}}</label><input type="time" id="${id}h" required></div></div>`;
@@ -106,7 +127,7 @@ grupo:()=>{const g=grupo(S.g),lid=pastor()||dirijo(g.id),l=lideres(g.id),dentro=
  asist:()=>{const m=miembros(g.id).filter(x=>persona(x.persona_id)).sort((a,b)=>nombre(a.persona_id).localeCompare(nombre(b.persona_id),'es')),r=p=>D.asistencia.find(a=>a.grupo_id===g.id&&a.persona_id===p&&a.fecha===hoy());
   return `<h2>{{¿Quién vino hoy?}}</h2><div class="caja">${m.map(x=>{const a=r(x.persona_id),n=nombre(x.persona_id);return `<div class="fila"><div class="ini">${ini(n)}</div><div><b>${esc(n)}</b></div><button class="marca" data-a="vino" data-v="${x.persona_id}" aria-pressed="${!!a?.vino}" aria-label="${esc(n)}: ${a?a.vino?'{{vino}}':'{{faltó}}':'{{sin marcar}}'}">${a?a.vino?'{{Vino}}':'{{Faltó}}':'{{Marcar}}'}</button></div>`}).join('')}</div><p class="nota">{{Vinieron}} ${m.filter(x=>r(x.persona_id)?.vino).length} {{de}} ${m.length}. {{Se guarda solo.}}</p>`}};
  return `<div class="foto" style="background-image:url(img/${foto(g)})"><button class="volver" data-a="ir" data-v="grupos">{{Volver}}</button><div><h1>${esc(g.nombre)}</h1><p>${l.length?'{{Líder:}} '+esc(l.join(', ')):'{{Sin líder todavía}}'}</p></div></div><div class="pest" role="tablist">${t.map(x=>`<button role="tab" aria-selected="${S.t===x[0]}" data-a="pest" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><section>${c[S.t]()}</section>`},
-cal:()=>`${cab('{{Calendario}}',mayus(f(Date.now(),{month:'long',year:'numeric'})))}<section>${admin()?nuevaFecha('{{Agregar una fecha de la iglesia}}'):''}${D.eventos.length?`<div class="caja">${D.eventos.map(evento).join('')}</div>`:nada('{{No hay fechas próximas.}}')}</section>`,
+cal:()=>`${cab('{{Calendario}}',mayus(f(Date.now(),{month:'long',year:'numeric'})))}<section>${admin()?nuevaFecha(C.calendario?'{{Agregar una fecha solo en la App}}':'{{Agregar una fecha de la iglesia}}'):''}<div id="cl">${listaCal()}</div></section>`,
 abre:()=>{const gente=orden(D.personas.filter(p=>p.activa&&p.id!==D.yo.id&&(pastor()||susGrupos(p.id).length))),p=gente.find(x=>x.id===S.sp),g=p?susGrupos(p.id):[],n=S.sn||{},ya=p?porAtender().filter(x=>x.persona_id===p.id):[];
  if(p&&!(n.g===''&&pastor())&&!g.some(x=>x.id===n.g))n.g=g[0]?.id||'';
  const quien=p?candidatos({persona_id:p.id,grupo_id:n.g||null}):[],op=(v,t,s)=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(trad(t))}</option>`;
@@ -133,7 +154,7 @@ const uno=(t,id)=>{D[t]=D[t].filter(x=>x.id!==id)};
 const persGrupo=v=>{const [g,p]=v.split(' ');return `grupo_id=eq.${g}&persona_id=eq.${p}`};
 // Acciones. Las que devuelven true vuelven arriba.
 const A={
-ir:v=>{S.p=v;S.g=null;return true},grupo:v=>{S.p='grupo';S.g=v;S.t='avisos';return true},pest:v=>{S.t=v},
+ir:v=>{S.p=v;S.g=null;if(v==='cal'){todoCal=false;traeWeb()}return true},todoCal:()=>{todoCal=true},grupo:v=>{S.p='grupo';S.g=v;S.t='avisos';return true},pest:v=>{S.t=v},
 otroCorreo:()=>{olvidaEspera();S.p='entrar';S.error='';return true},otra:async()=>{await cargar();return true},
 lengua:async(v,b)=>{ponLengua(v||b.value);if(D&&AV==='activo')miraAvisos().catch(()=>{})},
 ahoraNo:()=>{localStorage.setItem('faro-ahora-no','1')},
