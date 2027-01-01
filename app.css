@@ -51,3 +51,5 @@ input:disabled{background:#eef2f5;color:var(--gris)}[hidden]{display:none!import
 #imp{display:none}
 @media print{@page{margin:15mm}body{background:#fff;font-size:10.5pt;line-height:1.35}.tel{display:none}#imp{display:block;color:#000}#imp h1{font-size:16pt;margin-bottom:4pt}#imp h3{font-size:12pt}#imp p{margin-top:5pt}
 #imp table{width:100%;border-collapse:collapse;margin-top:10pt;break-inside:avoid}#imp th,#imp td{border:1px solid #777;padding:4pt 6pt;text-align:left;height:20pt}#imp th{width:36%}.firmas{display:flex;gap:24pt;margin-top:34pt;break-inside:avoid}.firmas div{border-top:1px solid #000;padding-top:3pt;flex:2}.firmas div+div{flex:1}}
+/* Cargar desde Excel */
+a.b{text-decoration:none;display:grid;place-items:center}.porque{color:var(--alerta);font-weight:600}.fila>small.corto{align-self:flex-start;white-space:nowrap}
