@@ -18,9 +18,9 @@ section{padding:20px 18px 0}h2{font-size:19px;font-weight:800;margin-bottom:10px
 .btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.b{min-height:46px;padding:11px 18px;border-radius:4px;font-weight:700;text-align:center;flex:1}
 .b1{background:var(--vivo);color:var(--marca)}.b2{border:2px solid var(--marca);color:var(--marca);background:#fff}.b3{background:var(--vivo);color:var(--marca-os)}.b4{border:2px solid var(--alerta);color:var(--alerta);background:#fff}.b1:hover,.b3:hover{background:#ff7a26}.b2:hover{background:var(--marca);color:#fff}.b4:hover{background:var(--alerta);color:#fff}
 .hecho{color:var(--ok)!important;font-weight:700;margin-top:12px}
-.grupo{display:block;width:100%;height:132px;border-radius:8px;overflow:hidden;margin-bottom:12px;background-size:cover;background-position:center;color:#fff;position:relative;transition:transform .2s}
-.grupo:hover{transform:scale(1.015)}.grupo::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(23,26,32,.9),rgba(23,26,32,.15))}
-.grupo span{position:absolute;left:16px;bottom:14px;right:16px}.grupo b{display:block;font-size:21px;font-weight:800;line-height:1.15}
+.grupo{display:block;width:100%;height:168px;border-radius:8px;overflow:hidden;margin-bottom:12px;background-size:cover;background-position:center;color:#fff;position:relative;transition:transform .2s}
+.grupo:hover{transform:scale(1.015)}.grupo::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(23,26,32,.92),rgba(23,26,32,.5) 38%,rgba(23,26,32,0) 75%)}.grupo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--c)}
+.grupo span{position:absolute;left:16px;bottom:20px;right:16px}.grupo b{display:block;font-size:24px;font-weight:800;line-height:1.15}
 .pest{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:2}.pest button{flex:1 0 auto;text-align:center;padding:14px 5px;font-weight:700;font-size:15px;color:var(--gris);border-bottom:4px solid transparent}
 .pest [aria-selected=true]{color:var(--marca);border-color:var(--vivo)}
 .fila{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--linea);width:100%}.fila:first-child{border:0}.fila>div{flex:1;min-width:0}.fila b{display:block}.fila small{color:var(--gris);font-size:14px}

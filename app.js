@@ -13,7 +13,8 @@ const mayus=s=>s[0].toUpperCase()+s.slice(1);
 const hora=d=>f(d,{hour:'numeric',minute:'2-digit'}), diaLargo=d=>mayus(f(d,{weekday:'long',day:'numeric',month:'long'}));
 const fecha=d=>new Intl.DateTimeFormat('en-CA',{timeZone:C.zona}).format(new Date(d)), hoy=()=>fecha(Date.now());
 const cuando=d=>`${fecha(d)===hoy()?'{{Hoy}}':fecha(d)===fecha(Date.now()-864e5)?'{{Ayer}}':f(d,{day:'numeric',month:'short'})}, ${hora(d)}`;
-const foto=g=>/discipul/i.test(g.nombre)?'discipulado.jpg':'servidores.jpg';
+// La foto y el color de cada grupo, según su nombre. Sin foto propia, sale la de servidores.
+const CARA=[[/discipul/i,'discipulado','#ff5e00'],[/ujier/i,'ujieres','#00a88f'],[/dama|mujer/i,'damas','#e0287d'],[/caballero|hombre/i,'caballeros','#2b6bff']],cara=g=>CARA.find(c=>c[0].test(g.nombre))||[0,'servidores','#ffb000'],foto=g=>cara(g)[1]+'.jpg';
 
 // De «fecha y hora de la iglesia» a hora universal, aunque el teléfono esté en otra zona o cambie el horario.
 function aISO(dia,h){const quiero=Date.parse(`${dia}T${h}:00Z`);let t=quiero;
@@ -57,7 +58,7 @@ let reloj;const msj=(t,ms=3200)=>{$('m').innerHTML=`<div class="msj">${esc(trad(
 const motivo=m=>{const i=m.indexOf(': '),a=i<0?m:m.slice(0,i);return esc(trad('{{'+a+'}}')+m.slice(a.length))};
 const cab=(h,p)=>`<header class="cab"><div><h1>${esc(trad(h))}</h1>${p?`<p>${esc(trad(p))}</p>`:''}</div><img src="img/logo.png" alt="${esc(C.iglesia)}"></header>`;
 const nada=t=>`<div class="caja"><p>${t}</p></div>`;
-const tarj=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now());return `<button class="grupo" data-a="grupo" data-v="${g.id}" style="background-image:url(img/${foto(g)})"><span><b>${esc(g.nombre)}</b>${e?`${diaLargo(e.empieza)}, ${hora(e.empieza)}`:esc(g.descripcion)}</span></button>`};
+const tarj=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now());return `<button class="grupo" data-a="grupo" data-v="${g.id}" style="background-image:url(img/${foto(g)});--c:${cara(g)[2]}"><span><b>${esc(g.nombre)}</b>${e?`${diaLargo(e.empieza)}, ${hora(e.empieza)}`:esc(g.descripcion)}</span></button>`};
 const quita=(a,v,t='{{Quitar}}')=>`<button class="quita" data-a="${a}" data-v="${v}" data-seguro>${t}</button>`;
 const puedeEvento=e=>pastor()||(e.grupo_id?dirijo(e.grupo_id):admin());
 // Eventos de la web de la iglesia. Llegan aparte: si la web falla, la App sigue igual.
