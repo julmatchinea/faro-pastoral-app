@@ -38,7 +38,7 @@ const misGrupos=()=>D.membresias.filter(m=>m.persona_id===D.yo.id).map(m=>grupo(
 const porAtender=()=>D.seguimientos.filter(x=>!x.atendido), atendidosHoy=()=>D.seguimientos.filter(x=>x.atendido&&fecha(x.atendido)===hoy());
 
 async function cargar(){
-  const estado=await api.funcion('entrar'); if(estado!=='listo'){D=null;S.p=estado;return}
+  const estado=await api.funcion('entrar'); if(estado!=='listo'){if(estado==='pendiente')avisa('acceso');D=null;S.p=estado;return}
   const ayer=new Date(Date.now()-864e5).toISOString(), mes=fecha(Date.now()-60*864e5), T={
     cargos:'select=*',grupos:'select=*&order=nombre',solicitudes_acceso:'select=*&order=creado',
     avisos:'select=*&order=creado.desc&limit=200',eventos:`select=*&empieza=gte.${ayer}&order=empieza&limit=200`,archivos:'select=*&order=creado.desc&limit=200',
@@ -264,7 +264,7 @@ document.addEventListener('submit',e=>{e.preventDefault();haz(()=>F[e.target.dat
 // Al volver a la App se traen los cambios, sin borrar lo que se esté escribiendo.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&!['abre','hijo','carga'].includes(S.p)&&!$('ar')&&Date.now()-cargado>60000&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName))haz(async()=>{await cargar()},$('n'))});
 
-const ve=v=>{if(D&&['inicio','grupos','seg','familia'].includes(v)&&(v!=='seg'||veoSeg())&&(v!=='familia'||D.fam))S.p=v};
+const ve=v=>{if(D&&['inicio','grupos','seg','familia','personas'].includes(v)&&(v!=='personas'||admin())&&(v!=='seg'||veoSeg())&&(v!=='familia'||D.fam))S.p=v};
 const pide=/^#ver=(\w+)$/.exec(location.hash)?.[1];if(pide)history.replaceState(null,'',location.pathname);
 navigator.serviceWorker?.addEventListener('message',e=>haz(async()=>{if(!D||['abre','hijo','carga'].includes(S.p)||$('ar')?.files.length)return;await cargar();ve(e.data?.ver);return true},$('n')));
 pinta(); const enlace=api.deEnlace();
