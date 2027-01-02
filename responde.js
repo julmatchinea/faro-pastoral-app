@@ -22,4 +22,5 @@ export default function responde(a){
   const n=!ya?await api.crear('respuestas',{evento_id:v,persona_id:yo(),va}):ya.va===va?(await api.quitar('respuestas',q),null):await api.cambiar('respuestas',q,{va});
   a.D.respuestas=a.D.respuestas.filter(x=>!mia(x));if(n)a.D.respuestas.push(n);
   return pon(b,'.voy',voy(v))}};
- return {trae,deAviso,deFecha,A}}
+ const cuantos=v=>a.D.respuestas.filter(x=>x.evento_id===v&&x.va).length;
+ return {cuantos,trae,deAviso,deFecha,A}}

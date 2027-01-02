@@ -165,4 +165,10 @@ export const EN = {
   'Van:': 'Going:',
   'No pueden:': 'Can’t go:',
   'Todavía nadie ha dicho que va.': 'No one has said they’re going yet.',
+  'Buenos días,': 'Good morning,',
+  'Buenas tardes,': 'Good afternoon,',
+  'Buenas noches,': 'Good evening,',
+  'Lo que viene': 'Coming up',
+  'Lo último en los grupos': 'Latest in the groups',
+  'Mañana': 'Tomorrow',
 };

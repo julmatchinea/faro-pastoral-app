@@ -8,7 +8,7 @@ export default function vivo(a){
  const nuevos=g=>{const v=visto(),d=a.datos(),t=v[g.id]||v['*'];return d.avisos.filter(x=>x.grupo_id===g.id&&x.autor!==d.yo.id&&Date.parse(x.creado)>t).length};
  const mira=g=>{const v=visto(),t=a.datos().avisos.filter(x=>x.grupo_id===g.id).reduce((m,x)=>Math.max(m,Date.parse(x.creado)),Date.now());v[g.id]=t;localStorage.setItem(K,JSON.stringify(v))};
  const olvida=()=>localStorage.removeItem(K);
- const rueda=()=>{const h=document.querySelector('.heroe');if(!h)return;const s=$('v').scrollTop;h.firstElementChild.style.transform=`translateY(${Math.max(0,s)*.4}px)`;document.querySelector('.gbar').classList.toggle('fija',s>h.offsetHeight-150)};
+ const rueda=()=>{const h=document.querySelector('.heroe,.frente');if(!h)return;const s=$('v').scrollTop;h.firstElementChild.style.transform=`translateY(${Math.max(0,s)*.4}px)`;document.querySelector('.gbar')?.classList.toggle('fija',s>h.offsetHeight-150)};
  $('v').addEventListener('scroll',rueda,{passive:true});
  const sitio=i=>{const c=$('feed').children;return c[i]?c[i].offsetTop-c[0].offsetTop:0};
  const irA=i=>$('feed').scrollTo({top:sitio(i),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});

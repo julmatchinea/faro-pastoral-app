@@ -1,11 +1,11 @@
 import C from './config.js';
 import * as api from './api.js?v=5';
-import {EN,trad,lengua,ponLengua} from './idioma.js?v=8';
+import {EN,trad,lengua,ponLengua} from './idioma.js?v=9';
 import familias from './familias.js?v=1';
 import hacerCarga from './cargar.js?v=1';
 import hacerFotos from './fotos.js?v=2';
-import hacerVivo from './vivo.js?v=1';
-import hacerResponde from './responde.js?v=1';
+import hacerVivo from './vivo.js?v=2';
+import hacerResponde from './responde.js?v=2';
 class Aviso extends Error{} // mensaje que se le enseña a la persona
 const I={inicio:'<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>',grupos:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 8M18 14c3 1 4 3 4 7"/>',cal:'<path d="M3 5h18v16H3zM3 10h18M8 2v5M16 2v5"/>',seg:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/>',yo:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>'};
 const ico=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -61,7 +61,6 @@ let reloj;const msj=(t,ms=3200)=>{$('m').innerHTML=`<div class="msj">${esc(trad(
 const motivo=m=>{const i=m.indexOf(': '),a=i<0?m:m.slice(0,i);return esc(trad('{{'+a+'}}')+m.slice(a.length))};
 const cab=(h,p)=>`<header class="cab"><div><h1>${esc(trad(h))}</h1>${p?`<p>${esc(trad(p))}</p>`:''}</div><img src="img/logo.png" alt="${esc(C.iglesia)}"></header>`;
 const nada=t=>`<div class="caja"><p>${t}</p></div>`;
-const tarj=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now());return `<button class="grupo" data-a="grupo" data-v="${g.id}" ${fotos.estilo(g)}><span><b>${esc(g.nombre)}</b>${e?`${diaLargo(e.empieza)}, ${hora(e.empieza)}`:esc(g.descripcion)}</span></button>`};
 // La tarjeta grande de la lista de grupos.
 const carta=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now()),n=vivo.nuevos(g),m=miembros(g.id),s=[...m].sort((a,b)=>(b.rol==='lider')-(a.rol==='lider')).map(x=>persona(x.persona_id)).filter(Boolean).slice(0,3);
  return `<button class="carta" data-a="grupo" data-v="${g.id}" style="${fotos.tema(g)}"><div class="im" ${fotos.estilo(g)}></div>${n?`<span class="num">${n} ${n===1?'{{nuevo}}':'{{nuevos}}'}</span>`:''}<div class="tx"><h2>${esc(g.nombre)}</h2>${e?`<p class="prox">${ICO.cal}${diaLargo(e.empieza)}, ${hora(e.empieza)}</p>`:g.descripcion?`<p class="prox">${esc(g.descripcion)}</p>`:''}<div class="pie"><div class="caras">${s.map(p=>`<b>${ini(p.nombre)}</b>`).join('')}<span>${m.length} ${m.length===1?'{{persona}}':'{{personas}}'}</span></div><span class="entra">{{Ver grupo}}</span></div></div></button>`};
@@ -73,6 +72,7 @@ async function traeWeb(){
   if(!C.calendario||Date.now()-webVez<(webMal?15000:600000))return; webVez=Date.now();
   try{W=await api.deLaWeb();webMal=false}catch{webMal=true}
   if(D&&S.p==='cal'&&$('cl'))$('cl').innerHTML=trad(listaCal());
+  if(D&&S.p==='inicio'&&$('viene'))$('viene').innerHTML=trad(viene());
 }
 const medio=d=>d+'T12:00:00Z', fd=(d,o)=>f(medio(d),{...o,timeZone:'UTC'}), horaDe=h=>f(`2000-01-01T${h}:00Z`,{hour:'numeric',minute:'2-digit',timeZone:'UTC'});
 const deWeb=e=>{const en=lengua==='en',l=en?e.lugar_en:e.lugar,falta=/por confirmar$|TBA$/i.test(l),largo=e.fin!==e.dia,mes=d=>fd(d,{month:'short'}).replace('.','').toUpperCase();
@@ -120,7 +120,22 @@ const cambiaLengua=()=>`<button class="enlace" data-a="lengua" data-v="${lengua=
 const error=()=>S.error?`<p class="error" role="alert">${esc(trad(S.error))}</p>`:'';
 
 // El próximo turno de quien mira, con sus botones. «si no» es lo que sale cuando no tiene.
-const servicio=(siNo='')=>{const t=D.turnos.find(x=>x.persona_id===D.yo.id&&new Date(x.empieza)>Date.now()),c=t?`<div class="caja"><h3>${diaLargo(t.empieza)}</h3><p>${esc(t.tarea)}, ${hora(t.empieza)} · ${esc(grupo(t.grupo_id)?.nombre)}</p>${t.respuesta?`<p class="hecho">${t.respuesta==='confirmo'?'{{Confirmado. ¡Gracias por servir!}}':'{{Tu líder verá que no puedes.}}'}</p><div class="btns"><button class="b b2" data-a="voy" data-v="${t.id}" data-w="">{{Cambiar respuesta}}</button></div>`:`<div class="btns"><button class="b b1" data-a="voy" data-v="${t.id}" data-w="confirmo">{{Confirmo}}</button><button class="b b2" data-a="voy" data-v="${t.id}" data-w="no_puedo">{{No puedo}}</button></div>`}</div>`:siNo;return c?`<section><h2>{{Tu próximo servicio}}</h2>${c}</section>`:''};
+const servicio=()=>{const t=D.turnos.find(x=>x.persona_id===D.yo.id&&new Date(x.empieza)>Date.now());return t?`<section><div class="toca"><p>{{Tu próximo servicio}}</p><h2>${diaLargo(t.empieza)}</h2><p>${hora(t.empieza)} · ${esc(t.tarea)} · ${esc(grupo(t.grupo_id)?.nombre)}</p>${t.respuesta?`<p class="ya">${t.respuesta==='confirmo'?'{{Confirmado. ¡Gracias por servir!}}':'{{Tu líder verá que no puedes.}}'}</p><div class="btns"><button class="b b2" data-a="voy" data-v="${t.id}" data-w="">{{Cambiar respuesta}}</button></div>`:`<div class="btns"><button class="b b1" data-a="voy" data-v="${t.id}" data-w="confirmo">{{Confirmo}}</button><button class="b b2" data-a="voy" data-v="${t.id}" data-w="no_puedo">{{No puedo}}</button></div>`}</div></section>`:''};
+// Inicio: la portada, los grupos, lo que viene y lo último que se escribió.
+const hm=d=>new Intl.DateTimeFormat('en-GB',{timeZone:C.zona,hour:'2-digit',minute:'2-digit'}).format(new Date(d));
+const verGrupos=()=>{const m=misGrupos();return admin()?[...m,...D.grupos.filter(g=>!m.includes(g))]:m};
+const saludo=()=>{const h=+hm(Date.now()).slice(0,2);return h<12?'{{Buenos días,}}':h<19?'{{Buenas tardes,}}':'{{Buenas noches,}}'};
+const casa=(...x)=>`<div class="gp casa"><div class="frente"><div class="fotos"><i></i><i></i><i></i></div><img src="img/logo.png" alt="${esc(C.iglesia)}"><div class="tx"><p>${mayus(f(Date.now(),{weekday:'long',day:'numeric',month:'long'}))}</p><h1>${saludo()}<br>${esc(D.yo.nombre.split(' ')[0])}</h1></div></div>${x.join('')}</div>`;
+const redondos=()=>{const l=verGrupos();return l.length?`<div class="hist">${l.map(g=>`<button data-a="grupo" data-v="${g.id}" class="${vivo.nuevos(g)?'hay':''}" style="${fotos.tema(g)}"><i ${fotos.estilo(g)}></i><span>${esc(g.nombre)}</span></button>`).join('')}</div>`:`<section>${nada('{{Todavía no estás en un grupo.}}')}</section>`};
+// Las próximas fechas de quien mira: sus grupos, la iglesia y los servicios de cada semana.
+function viene(){
+  const h=hoy(),ya=hm(Date.now()),mios=new Set(misGrupos().map(g=>g.id)),web=(W?.eventos||[]).filter(e=>e.fin>=h),cerrado=d=>web.some(e=>e.cerrado&&e.dia<=d&&e.fin>=d),l=[];
+  for(const e of D.eventos)if(Date.parse(e.empieza)>Date.now()&&(!e.grupo_id||mios.has(e.grupo_id)))l.push({d:fecha(e.empieza),h:hm(e.empieza),t:e.titulo,g:e.grupo_id&&grupo(e.grupo_id),v:resp.cuantos(e.id)});
+  for(const e of web)if(!e.cerrado)l.push({d:e.dia<h?h:e.dia,h:e.hora,t:lengua==='en'?e.en:e.es});
+  for(const s of W?.servicios||[])for(let i=0;i<8;i++){const d=masDias(h,i);if(new Date(medio(d)).getUTCDay()===s.dia&&(i||s.hora>ya)&&!cerrado(d)){l.push({d,h:s.hora,t:lengua==='en'?s.en:s.es});break}}
+  l.sort((a,b)=>(a.d+(a.h||'99')).localeCompare(b.d+(b.h||'99')));
+  return l.length?`<h2>{{Lo que viene}}</h2><div class="tira">${l.slice(0,8).map(x=>`<button class="carta" ${x.g?`data-a="fechasDe" data-v="${x.g.id}" style="${fotos.tema(x.g)}"`:'data-a="ir" data-v="cal"'}><div class="im" ${x.g?fotos.estilo(x.g):''}></div><div class="dia">${fd(x.d,{day:'numeric'})}<small>${fd(x.d,{month:'short'}).replace('.','').toUpperCase()}</small></div><div class="tx"><p>${x.g?esc(x.g.nombre):'{{Toda la iglesia}}'}</p><h3>${esc(x.t)}</h3><p>${x.d===h?'{{Hoy}}':x.d===masDias(h,1)?'{{Mañana}}':mayus(fd(x.d,{weekday:'long'}))}${x.h?', '+horaDe(x.h):''}${x.v?` · ${x.v} ${x.v===1?'{{va}}':'{{van}}'}`:''}</p></div></button>`).join('')}</div>`:''}
+const novedades=()=>{const l=D.avisos.filter(a=>grupo(a.grupo_id)).slice(0,3);return l.length?`<section><h2>{{Lo último en los grupos}}</h2>${l.map(a=>{const g=grupo(a.grupo_id);return `<div class="nove" style="${fotos.tema(g)}"><button data-a="grupo" data-v="${g.id}"><i ${fotos.estilo(g)}></i><span><b>${esc(g.nombre)}</b><small>${esc(nombre(a.autor,'{{Equipo pastoral}}'))} · ${cuando(a.creado)}</small></span></button><p>${esc(a.texto)}</p>${resp.deAviso(a)}</div>`}).join('')}</section>`:''};
 const P={
 cargando:()=>portada('<p>{{Abriendo…}}</p>'),
 sinred:()=>portada('<h2>{{No hay conexión}}</h2><p>{{Revisa tu internet e inténtalo otra vez.}}</p><div class="btns"><button class="b b1" data-a="otra">{{Intentar otra vez}}</button></div>'),
@@ -128,9 +143,8 @@ entrar:()=>portada(`<form data-f="correo"><label for="c">{{Tu correo}}</label><i
 codigo:()=>portada(`<form data-f="codigo"><label for="c">{{Escribe el código que te enviamos}}</label><input type="text" id="c" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" placeholder="{{8 números}}">${error()}<div class="btns"><button class="b b1">{{Entrar}}</button></div></form><p class="nota sep">{{Lo enviamos a}} ${esc(S.correo)}. {{Si no lo ves, mira en el correo no deseado.}}</p><button class="enlace" data-a="otroCorreo">{{Usar otro correo}}</button>`),
 pendiente:()=>portada('<h2>{{Tu acceso está en revisión}}</h2><p>{{Todavía no encontramos tu correo en la lista de la iglesia. Ya avisamos a administración. Cuando te aprueben, vuelve a abrir la App.}}</p><div class="btns"><button class="b b1" data-a="otra">{{Revisar otra vez}}</button><button class="b b2" data-a="salir">{{Salir}}</button></div>'),
 inactiva:()=>portada('<h2>{{Tu acceso está cerrado}}</h2><p>{{Habla con la oficina de la iglesia si crees que es un error.}}</p><div class="btns"><button class="b b2" data-a="salir">{{Salir}}</button></div>'),
-inicio:()=>{if(pastor())return panel();const g=misGrupos();
- return `${cab('{{Hola,}} '+D.yo.nombre.split(' ')[0],C.iglesia)}${invitaAvisos()}${servicio(nada('{{Por ahora no tienes turnos.}}'))}${veoSeg()?`<section><h2>{{Personas por atender}}</h2><button class="caja" style="width:100%;display:block" data-a="ir" data-v="seg"><h3>${porAtender().length}</h3><p>{{Toca para ver a quién llamar}}</p></button></section>`:''}${fam.inicio()}<section><h2>{{Mis grupos}}</h2>${g.map(tarj).join('')||nada('{{Todavía no estás en un grupo.}}')}</section>${administrar()}`},
-grupos:()=>{const a=admin(),mios=misGrupos(),l=a?[...mios,...D.grupos.filter(g=>!mios.includes(g))]:mios;
+inicio:()=>pastor()?panel():casa(redondos(),invitaAvisos(),servicio(),veoSeg()?`<section><button class="aten" data-a="ir" data-v="seg"><b>${porAtender().length}</b><span><strong>{{Personas por atender}}</strong>{{Toca para ver a quién llamar}}</span></button></section>`:'',`<div id="viene">${viene()}</div>`,novedades(),fam.inicio(),administrar()),
+grupos:()=>{const a=admin(),l=verGrupos();
  return `<div class="gl"><div class="hist" id="hist">${l.map((g,i)=>`<button data-a="baja" data-v="${i}" class="${vivo.nuevos(g)?'hay':''}" style="${fotos.tema(g)}"><i ${fotos.estilo(g)}></i><span>${esc(g.nombre)}</span></button>`).join('')}${a?'<button data-a="ir" data-v="gnuevo" class="mas"><i>+</i><span>{{Nuevo}}</span></button>':''}</div>${l.length?`<div class="feed" id="feed">${l.map(carta).join('')}</div>`:`<section class="vacio"><h1>{{Grupos}}</h1><p>{{Todavía no hay grupos.}}</p></section>`}</div>`},
 gnuevo:()=>`${cab('{{Nuevo grupo}}')}<section><button class="enlace" data-a="ir" data-v="grupos">{{‹ Todos los grupos}}</button><form class="caja" data-f="grupo"><div class="campo"><label for="gn">{{Nombre}}</label><input type="text" id="gn" required minlength="2" maxlength="120"></div><div class="campo"><label for="gd">{{Descripción corta}}</label><input type="text" id="gd" maxlength="160"></div><div class="btns"><button class="b b1">{{Crear grupo}}</button></div></form>${D.cerrados.length?`<h2>{{Grupos cerrados}}</h2><div class="caja">${D.cerrados.map(x=>`<div class="fila"><div><b>${esc(x.nombre)}</b></div><button class="enlace" data-a="abrirGrupo" data-v="${x.id}">{{Abrir otra vez}}</button></div>`).join('')}</div>`:''}</section>`,
 personas:()=>`${cab('{{Personas}}',D.personas.length+' {{en la lista}}')}<section>${D.solicitudes_acceso.length?`<h2>{{Piden acceso}}</h2><div class="caja">${D.solicitudes_acceso.map(x=>`<div class="fila"><div><b style="overflow-wrap:anywhere">${esc(x.correo)}</b><small>${cuando(x.creado)}</small><br><button class="enlace" data-a="nueva" data-v="${esc(x.correo)}">{{Agregar a la lista}}</button></div>${quita('quitaSolicitud',x.usuario)}</div>`).join('')}</div><p class="nota" style="margin-bottom:14px">{{Agrega solo a quien conoces. Si ya está en la lista con otro correo, la App te pregunta antes de repetirla.}}</p>`:''}<div class="btns" style="margin:0 0 14px"><button class="b b3" data-a="nueva" data-v="">{{Agregar una persona}}</button><button class="b b2" data-a="abreCarga">{{Cargar desde Excel}}</button></div><label for="bu">{{Buscar}}</label><input type="search" id="bu" placeholder="{{Nombre}}" autocomplete="off"><div class="caja sep" id="lp">${orden(D.personas).map(p=>filaPersona(p)).join('')}</div></section>`,
@@ -163,7 +177,7 @@ const abroSeg=()=>pastor()||misGrupos().some(g=>dirijo(g.id));
 const susGrupos=p=>D.grupos.filter(g=>(pastor()||dirijo(g.id))&&miembros(g.id).some(m=>m.persona_id===p));
 const MOTIVOS=['Faltó y no sabemos por qué','Necesita una visita','Necesita una llamada','Necesita oración','Es nuevo en la iglesia','Pasa por un momento difícil'];
 function panel(){const v=porAtender(),u=D.asistencia[0]?.fecha,a=D.asistencia.filter(x=>x.fecha===u);
- return `${cab('{{Panel pastoral}}',C.iglesia)}${invitaAvisos()}${servicio()}<section><div class="nums"><button style="background:var(--alerta)" data-a="ir" data-v="seg"><b>${v.length}</b><span>{{personas por atender}}</span></button><button style="background:var(--ok)" data-a="ir" data-v="seg"><b>${atendidosHoy().length}</b><span>{{atendidas hoy}}</span></button><button style="background:var(--azul)" data-a="ir" data-v="grupos"><b>${a.filter(x=>x.vino).length}/${a.length}</b><span>${u?'{{asistieron,}} '+f(u+'T12:00:00Z',{day:'numeric',month:'short'}):'{{sin asistencia todavía}}'}</span></button><button style="background:var(--vivo);color:var(--marca-os)" data-a="ir" data-v="seg"><b>${v.filter(x=>!x.responsable).length}</b><span>{{sin responsable}}</span></button></div></section><section><h2>{{Atender primero}}</h2>${v.length?`<div class="caja">${v.slice(0,3).map(x=>{const n=nombre(x.persona_id,'?');return `<button class="fila" data-a="ir" data-v="seg"><div class="ini">${ini(n)}</div><div><b>${esc(n)}</b><small>${motivo(x.motivo)} · ${esc(x.responsable?nombre(x.responsable,''):trad('{{Sin asignar}}'))}</small></div></button>`}).join('')}</div>`:nada('{{Todos están atendidos.}}')}</section>${fam.inicio()}${administrar()}`}
+ return casa(redondos(),invitaAvisos(),servicio(),`<section><h2>{{Panel pastoral}}</h2><div class="nums"><button style="background:var(--alerta)" data-a="ir" data-v="seg"><b>${v.length}</b><span>{{personas por atender}}</span></button><button style="background:var(--ok)" data-a="ir" data-v="seg"><b>${atendidosHoy().length}</b><span>{{atendidas hoy}}</span></button><button style="background:var(--azul)" data-a="ir" data-v="grupos"><b>${a.filter(x=>x.vino).length}/${a.length}</b><span>${u?'{{asistieron,}} '+f(u+'T12:00:00Z',{day:'numeric',month:'short'}):'{{sin asistencia todavía}}'}</span></button><button style="background:var(--vivo);color:var(--marca-os)" data-a="ir" data-v="seg"><b>${v.filter(x=>!x.responsable).length}</b><span>{{sin responsable}}</span></button></div></section><section><h2>{{Atender primero}}</h2>${v.length?`<div class="caja">${v.slice(0,3).map(x=>{const n=nombre(x.persona_id,'?');return `<button class="fila" data-a="ir" data-v="seg"><div class="ini">${ini(n)}</div><div><b>${esc(n)}</b><small>${motivo(x.motivo)} · ${esc(x.responsable?nombre(x.responsable,''):trad('{{Sin asignar}}'))}</small></div></button>`}).join('')}</div>`:nada('{{Todos están atendidos.}}')}</section>`,`<div id="viene">${viene()}</div>`,novedades(),fam.inicio(),administrar())}
 
 // Imprimir: la hoja se arma aparte y solo se ve en el papel.
 const imprime=h=>{$('imp').innerHTML=trad(h);setTimeout(()=>window.print(),80)};
@@ -175,10 +189,10 @@ const resp=hacerResponde({get D(){return D},api,esc,ini,trad,nombre,NADA,veNo:v=
 Object.assign(P,fam.P,carga.P,fotos.P);
 const pestanas=g=>{const dentro=pastor()||enGrupo(g.id);return [...(dentro?[['avisos','{{Avisos}}']]:[]),['fechas','{{Fechas}}'],['gente','{{Equipo}}'],...(dentro?[['archivos','{{Archivos}}']]:[]),...(pastor()||dirijo(g.id)?[['asist','{{Asistencia}}']]:[])]};
 const vivo=hacerVivo({$,datos:()=>D,estado:()=>S,pasa:d=>{if(S.p!=='grupo')return;const t=pestanas(grupo(S.g)),x=t[t.findIndex(y=>y[0]===S.t)+d];if(x)haz(()=>A.pest(x[0]),$('pan'))}});
-const LLENAS=['grupos','grupo','foto'],ENGRUPOS=['grupos','grupo','foto','gnuevo'];
+const LLENAS=['inicio','grupos','grupo','foto'],ENGRUPOS=['grupos','grupo','foto','gnuevo'];
 function pinta(arriba){
   const y=S.p===pintada?$('feed')?.scrollTop:undefined;$('v').className='vista'+(LLENAS.includes(S.p)?' llena':'');$('v').innerHTML=trad(P[S.p]());S.ent=S.dx=0;pintada=S.p; const dentro=D&&['inicio','grupos','grupo','cal','seg','yo','personas','persona','abre','carga','foto','gnuevo',...Object.keys(fam.P)].includes(S.p);
-  $('n').style.display=dentro&&!['grupo','foto'].includes(S.p)?'':'none';$('n').className=S.p==='grupos'?'osc':'';
+  $('n').style.display=dentro&&!['grupo','foto'].includes(S.p)?'':'none';$('n').className=['inicio','grupos'].includes(S.p)?'osc':'';
   if(dentro)$('n').innerHTML=trad([['inicio','{{Inicio}}'],['grupos','{{Grupos}}'],...(veoSeg()?[['seg','{{Seguimiento}}']]:[]),['cal','{{Calendario}}'],['yo','{{Cuenta}}']].map(x=>`<button data-a="ir" data-v="${x[0]}" ${S.p===x[0]||(ENGRUPOS.includes(S.p)&&x[0]==='grupos')||(S.p==='abre'&&x[0]==='seg')?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${I[x[0]]}</svg>${x[1]}</button>`).join(''));$('n').setAttribute('aria-label',trad('{{Menú}}'));
   if(arriba)$('v').scrollTop=0;
   vivo.tras(y);
@@ -188,7 +202,7 @@ const uno=(t,id)=>{D[t]=D[t].filter(x=>x.id!==id)};
 const persGrupo=v=>{const [g,p]=v.split(' ');return `grupo_id=eq.${g}&persona_id=eq.${p}`};
 // Acciones. Las que devuelven true vuelven arriba; NADA deja la pantalla como está.
 const A={
-ir:v=>{S.p=v;S.g=null;if(v==='cal'){todoCal=false;traeWeb()}return true},todoCal:()=>{todoCal=true},grupo:v=>{S.ent=S.p!=='foto';S.p='grupo';S.g=S.ult=v;S.t='avisos';return true},baja:v=>{vivo.irA(+v);return NADA},pest:v=>{if(S.p!=='grupo'){S.t=v;return}const t=pestanas(grupo(S.g)).map(x=>x[0]);S.dx=t.indexOf(v)-t.indexOf(S.t);S.t=v},
+ir:v=>{S.p=v;S.g=null;if(v==='cal'){todoCal=false;traeWeb()}return true},todoCal:()=>{todoCal=true},grupo:v=>{S.ent=S.p!=='foto';S.p='grupo';S.g=S.ult=v;S.t='avisos';return true},fechasDe:v=>{A.grupo(v);S.t='fechas';return true},baja:v=>{vivo.irA(+v);return NADA},pest:v=>{if(S.p!=='grupo'){S.t=v;return}const t=pestanas(grupo(S.g)).map(x=>x[0]);S.dx=t.indexOf(v)-t.indexOf(S.t);S.t=v},
 otroCorreo:()=>{olvidaEspera();S.p='entrar';S.error='';return true},otra:async()=>{await cargar();return true},
 lengua:async(v,b)=>{ponLengua(v||b.value);if(D&&AV==='activo')miraAvisos().catch(()=>{})},
 ahoraNo:()=>{localStorage.setItem('faro-ahora-no','1')},
