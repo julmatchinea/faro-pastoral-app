@@ -1,7 +1,7 @@
 import C from './config.js';
 import * as api from './api.js?v=5';
-import {EN,trad,lengua,ponLengua} from './idioma.js?v=10';
-import familias from './familias.js?v=2';
+import {EN,trad,lengua,ponLengua} from './idioma.js?v=11';
+import familias from './familias.js?v=3';
 import hacerCarga from './cargar.js?v=1';
 import hacerFotos from './fotos.js?v=2';
 import hacerVivo from './vivo.js?v=3';
@@ -51,7 +51,7 @@ async function cargar(){
   const r=await Promise.all([...Object.entries(T).map(async([t,q])=>[t,await api.lista(t,q)]),...Object.entries(TODO).map(async([t,q])=>[t,await api.listaTodo(t,q)])]);
   D=Object.fromEntries(r); D.cerrados=D.grupos.filter(g=>!g.activo); D.grupos=D.grupos.filter(g=>g.activo); const c=api.miCuenta(); D.yo=D.personas.find(p=>p.usuario===c); if(!cargado||AV==='no')await miraAvisos(); {const [x,,y]=await Promise.all([fam.trae(),fotos.trae(),resp.trae()]);D.fam=x;Object.assign(D,y)} cargado=Date.now(); traeWeb();
   if(['cargando','entrar','codigo','pendiente','inactiva','sinred'].includes(S.p)||(S.p==='grupo'&&!grupo(S.g)))S.p='inicio';
-  if((S.p==='clase'&&!D.fam?.clases.some(c=>c.id===S.c))||(S.p==='hijo'&&S.h&&!D.fam?.menores.some(m=>m.id===S.h)))S.p='inicio';
+  if(!fam.ensaya())if((S.p==='clase'&&!D.fam?.clases.some(c=>c.id===S.c))||(S.p==='hijo'&&S.h&&!D.fam?.menores.some(m=>m.id===S.h)))S.p='inicio';
 }
 // Después de guardar algo en administración se vuelve a leer todo. Si falla la lectura, lo guardado ya está guardado.
 async function refresca(t){try{await cargar()}catch(e){if(e instanceof api.SinSesion)throw e}if(t)msj(t)}
