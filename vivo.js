@@ -20,6 +20,6 @@ export default function vivo(a){
    c.forEach(x=>ojo.observe(x))}
   rueda();const t=document.querySelector('.gtabs'),b=t?.querySelector('[aria-selected=true]');if(b)t.scrollLeft=b.offsetLeft-t.clientWidth/2+b.offsetWidth/2}
  let x0=null,y0;
- $('v').addEventListener('touchstart',e=>{x0=e.touches.length>1||!e.target.closest('#pan')||e.target.closest('input,textarea,select')?null:e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ $('v').addEventListener('touchstart',e=>{x0=e.touches.length>1||!e.target.closest('#pan,.mesa')||e.target.closest('input,textarea,select')?null:e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  $('v').addEventListener('touchend',e=>{if(x0===null)return;const x=e.changedTouches[0].clientX-x0,y=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(x)>60&&Math.abs(x)>2*Math.abs(y))pasa(-Math.sign(x))},{passive:true});
  return {nuevos,mira,olvida,tras,irA}}

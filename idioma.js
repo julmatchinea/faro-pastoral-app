@@ -171,4 +171,12 @@ export const EN = {
   'Lo que viene': 'Coming up',
   'Lo último en los grupos': 'Latest in the groups',
   'Mañana': 'Tomorrow',
+  'Mes anterior': 'Previous month',
+  'Mes siguiente': 'Next month',
+  'fecha': 'date',
+  'fechas': 'dates',
+  'Este mes': 'This month',
+  'Ver todo el mes': 'See the whole month',
+  'No hay nada ese día.': 'Nothing that day.',
+  'No hay fechas este mes.': 'No dates this month.',
 };
