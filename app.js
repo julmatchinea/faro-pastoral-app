@@ -1,8 +1,9 @@
 import C from './config.js';
 import * as api from './api.js?v=5';
-import {EN,trad,lengua,ponLengua} from './idioma.js?v=5';
+import {EN,trad,lengua,ponLengua} from './idioma.js?v=6';
 import familias from './familias.js?v=1';
 import hacerCarga from './cargar.js?v=1';
+import hacerFotos from './fotos.js?v=1';
 class Aviso extends Error{} // mensaje que se le enseña a la persona
 const I={inicio:'<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/>',grupos:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 8M18 14c3 1 4 3 4 7"/>',cal:'<path d="M3 5h18v16H3zM3 10h18M8 2v5M16 2v5"/>',seg:'<path d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c0 1-1 2-2 2C10 21 3 14 3 5c0-1 1-2 2-2z"/>',yo:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>'};
 const $=x=>document.getElementById(x);
@@ -13,8 +14,6 @@ const mayus=s=>s[0].toUpperCase()+s.slice(1);
 const hora=d=>f(d,{hour:'numeric',minute:'2-digit'}), diaLargo=d=>mayus(f(d,{weekday:'long',day:'numeric',month:'long'}));
 const fecha=d=>new Intl.DateTimeFormat('en-CA',{timeZone:C.zona}).format(new Date(d)), hoy=()=>fecha(Date.now());
 const cuando=d=>`${fecha(d)===hoy()?'{{Hoy}}':fecha(d)===fecha(Date.now()-864e5)?'{{Ayer}}':f(d,{day:'numeric',month:'short'})}, ${hora(d)}`;
-// La foto y el color de cada grupo, según su nombre. Sin foto propia, sale la de servidores.
-const CARA=[[/discipul/i,'discipulado','#ff5e00'],[/ujier/i,'ujieres','#00a88f'],[/dama|mujer/i,'damas','#e0287d'],[/caballero|hombre/i,'caballeros','#2b6bff']],cara=g=>CARA.find(c=>c[0].test(g.nombre))||[0,'servidores','#ffb000'],foto=g=>cara(g)[1]+'.jpg';
 
 // De «fecha y hora de la iglesia» a hora universal, aunque el teléfono esté en otra zona o cambie el horario.
 function aISO(dia,h){const quiero=Date.parse(`${dia}T${h}:00Z`);let t=quiero;
@@ -46,7 +45,7 @@ async function cargar(){
     turnos:`select=*&empieza=gte.${ayer}&order=empieza&limit=500`,asistencia:`select=*&fecha=gte.${mes}&order=fecha.desc&limit=1000`,seguimientos:'select=*&order=creado.desc&limit=500'};
   const TODO={personas:'select=id,nombre,usuario,activa&order=id',contactos:'select=*&order=persona_id',membresias:'select=*&order=grupo_id,persona_id'};
   const r=await Promise.all([...Object.entries(T).map(async([t,q])=>[t,await api.lista(t,q)]),...Object.entries(TODO).map(async([t,q])=>[t,await api.listaTodo(t,q)])]);
-  D=Object.fromEntries(r); D.cerrados=D.grupos.filter(g=>!g.activo); D.grupos=D.grupos.filter(g=>g.activo); const c=api.miCuenta(); D.yo=D.personas.find(p=>p.usuario===c); if(!cargado||AV==='no')await miraAvisos(); D.fam=await fam.trae(); cargado=Date.now(); traeWeb();
+  D=Object.fromEntries(r); D.cerrados=D.grupos.filter(g=>!g.activo); D.grupos=D.grupos.filter(g=>g.activo); const c=api.miCuenta(); D.yo=D.personas.find(p=>p.usuario===c); if(!cargado||AV==='no')await miraAvisos(); [D.fam]=await Promise.all([fam.trae(),fotos.trae()]); cargado=Date.now(); traeWeb();
   if(['cargando','entrar','codigo','pendiente','inactiva','sinred'].includes(S.p)||(S.p==='grupo'&&!grupo(S.g)))S.p='inicio';
   if((S.p==='clase'&&!D.fam?.clases.some(c=>c.id===S.c))||(S.p==='hijo'&&S.h&&!D.fam?.menores.some(m=>m.id===S.h)))S.p='inicio';
 }
@@ -58,7 +57,7 @@ let reloj;const msj=(t,ms=3200)=>{$('m').innerHTML=`<div class="msj">${esc(trad(
 const motivo=m=>{const i=m.indexOf(': '),a=i<0?m:m.slice(0,i);return esc(trad('{{'+a+'}}')+m.slice(a.length))};
 const cab=(h,p)=>`<header class="cab"><div><h1>${esc(trad(h))}</h1>${p?`<p>${esc(trad(p))}</p>`:''}</div><img src="img/logo.png" alt="${esc(C.iglesia)}"></header>`;
 const nada=t=>`<div class="caja"><p>${t}</p></div>`;
-const tarj=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now());return `<button class="grupo" data-a="grupo" data-v="${g.id}" style="background-image:url(img/${foto(g)});--c:${cara(g)[2]}"><span><b>${esc(g.nombre)}</b>${e?`${diaLargo(e.empieza)}, ${hora(e.empieza)}`:esc(g.descripcion)}</span></button>`};
+const tarj=g=>{const e=D.eventos.find(x=>x.grupo_id===g.id&&new Date(x.empieza)>Date.now());return `<button class="grupo" data-a="grupo" data-v="${g.id}" ${fotos.estilo(g)}><span><b>${esc(g.nombre)}</b>${e?`${diaLargo(e.empieza)}, ${hora(e.empieza)}`:esc(g.descripcion)}</span></button>`};
 const quita=(a,v,t='{{Quitar}}')=>`<button class="quita" data-a="${a}" data-v="${v}" data-seguro>${t}</button>`;
 const puedeEvento=e=>pastor()||(e.grupo_id?dirijo(e.grupo_id):admin());
 // Eventos de la web de la iglesia. Llegan aparte: si la web falla, la App sigue igual.
@@ -139,7 +138,7 @@ grupo:()=>{const g=grupo(S.g),lid=pastor()||dirijo(g.id),l=lideres(g.id),dentro=
  archivos:()=>{const a=D.archivos.filter(x=>x.grupo_id===g.id);return (lid?`<form class="caja" data-f="archivo"><label for="ar">{{Subir un archivo}}</label><input type="file" id="ar" required accept="${Object.keys(TIPOS).map(x=>'.'+x).join(',')}"><div class="campo"><label for="an">{{Nombre para el grupo}}</label><input type="text" id="an" maxlength="160" placeholder="{{Guía del maestro, lección 3}}" autocomplete="off"></div><div class="btns"><button class="b b1">{{Subir archivo}}</button></div><p class="nota sep">{{PDF, fotos, Word, Excel o PowerPoint, hasta}} ${MEGAS} MB. {{Lo ven las personas de este grupo y los pastores.}}</p></form>`:'')+(a.length?`<div class="caja">${a.map(x=>`<div class="fila"><button class="fila" style="padding:0;border:0" data-a="abreArchivo" data-v="${x.id}"><div class="tipo">${esc(ext(x.ruta).slice(0,4).toUpperCase())}</div><div><b style="overflow-wrap:anywhere">${esc(x.nombre)}</b><small>${cuando(x.creado)} · ${SEVE.includes(ext(x.ruta))?'{{Toca para abrir}}':'{{Toca para bajar}}'}</small></div></button>${lid?quita('quitaArchivo',x.id):''}</div>`).join('')}</div>`:nada('{{Todavía no hay archivos.}}'))},
  asist:()=>{const m=miembros(g.id).filter(x=>persona(x.persona_id)).sort((a,b)=>nombre(a.persona_id).localeCompare(nombre(b.persona_id),'es')),r=p=>D.asistencia.find(a=>a.grupo_id===g.id&&a.persona_id===p&&a.fecha===hoy());
   return `<h2>{{¿Quién vino hoy?}}</h2><div class="caja">${m.map(x=>{const a=r(x.persona_id),n=nombre(x.persona_id);return `<div class="fila"><div class="ini">${ini(n)}</div><div><b>${esc(n)}</b></div><button class="marca" data-a="vino" data-v="${x.persona_id}" aria-pressed="${!!a?.vino}" aria-label="${esc(n)}: ${a?a.vino?'{{vino}}':'{{faltó}}':'{{sin marcar}}'}">${a?a.vino?'{{Vino}}':'{{Faltó}}':'{{Marcar}}'}</button></div>`}).join('')}</div><p class="nota">{{Vinieron}} ${m.filter(x=>r(x.persona_id)?.vino).length} {{de}} ${m.length}. {{Se guarda solo.}}</p>`}};
- return `<div class="foto" style="background-image:url(img/${foto(g)})"><button class="volver" data-a="ir" data-v="grupos">{{Volver}}</button><div><h1>${esc(g.nombre)}</h1><p>${l.length?'{{Líder:}} '+esc(l.join(', ')):'{{Sin líder todavía}}'}</p></div></div><div class="pest" role="tablist">${t.map(x=>`<button role="tab" aria-selected="${S.t===x[0]}" data-a="pest" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><section>${c[S.t]()}</section>`},
+ return `<div class="foto" ${fotos.estilo(g)}><button class="volver" data-a="ir" data-v="grupos">{{Volver}}</button>${lid||admin()?'<button class="volver der" data-a="cambiaFoto">{{Cambiar la foto}}</button>':''}<div><h1>${esc(g.nombre)}</h1><p>${l.length?'{{Líder:}} '+esc(l.join(', ')):'{{Sin líder todavía}}'}</p></div></div><div class="pest" role="tablist">${t.map(x=>`<button role="tab" aria-selected="${S.t===x[0]}" data-a="pest" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><section>${c[S.t]()}</section>`},
 cal:()=>`${cab('{{Calendario}}',mayus(f(Date.now(),{month:'long',year:'numeric'})))}<section>${admin()?nuevaFecha(C.calendario?'{{Agregar una fecha solo en la App}}':'{{Agregar una fecha de la iglesia}}'):''}<div id="cl">${listaCal()}</div></section>`,
 abre:()=>{const gente=orden(D.personas.filter(p=>p.activa&&p.id!==D.yo.id&&(pastor()||susGrupos(p.id).length))),p=gente.find(x=>x.id===S.sp),g=p?susGrupos(p.id):[],n=S.sn||{},ya=p?porAtender().filter(x=>x.persona_id===p.id):[];
  if(p&&!(n.g===''&&pastor())&&!g.some(x=>x.id===n.g))n.g=g[0]?.id||'';
@@ -160,9 +159,10 @@ function panel(){const v=porAtender(),u=D.asistencia[0]?.fecha,a=D.asistencia.fi
 const imprime=h=>{$('imp').innerHTML=trad(h);setTimeout(()=>window.print(),80)};
 const fam=familias({get D(){return D},get S(){return S},api,C,$,esc,ini,cab,nada,quita,msj,Aviso,orden,persona,nombre,contacto,pastor,admin,refresca,avisa,trad,hora,f,fecha,cuando,hoy,imprime,lengua:()=>lengua});
 const carga=hacerCarga({get D(){return D},get S(){return S},api,$,esc,cab,msj,Aviso,admin,refresca,trad,cargar});
-Object.assign(P,fam.P,carga.P);
+const fotos=hacerFotos({get D(){return D},get S(){return S},api,$,esc,cab,msj,Aviso});
+Object.assign(P,fam.P,carga.P,fotos.P);
 function pinta(arriba){
-  $('v').innerHTML=trad(P[S.p]()); const dentro=D&&['inicio','grupos','grupo','cal','seg','yo','personas','persona','abre','carga',...Object.keys(fam.P)].includes(S.p);
+  $('v').innerHTML=trad(P[S.p]()); const dentro=D&&['inicio','grupos','grupo','cal','seg','yo','personas','persona','abre','carga','foto',...Object.keys(fam.P)].includes(S.p);
   $('n').style.display=dentro?'':'none';
   if(dentro)$('n').innerHTML=trad([['inicio','{{Inicio}}'],['grupos','{{Grupos}}'],...(veoSeg()?[['seg','{{Seguimiento}}']]:[]),['cal','{{Calendario}}'],['yo','{{Cuenta}}']].map(x=>`<button data-a="ir" data-v="${x[0]}" ${S.p===x[0]||(S.p==='grupo'&&x[0]==='grupos')||(S.p==='abre'&&x[0]==='seg')?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${I[x[0]]}</svg>${x[1]}</button>`).join(''));$('n').setAttribute('aria-label',trad('{{Menú}}'));
   if(arriba)$('v').scrollTop=0;
@@ -180,7 +180,7 @@ apagaAvisos:async()=>{await apagaAvisos();AV='apagado';localStorage.setItem('far
 activaAvisos:async()=>{const p=await Notification.requestPermission();if(p!=='granted'){AV=p==='denied'?'bloqueado':'apagado';msj('{{No se activaron. Puedes intentarlo cuando quieras.}}');return}
  try{const r=await navigator.serviceWorker.ready,{publica}=await api.avisar('llave');await apunta(await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publica}));AV='activo';msj('{{Avisos activados}}')}
  catch(e){if(e instanceof api.SinSesion||e instanceof api.SinRed)throw e;await apagaAvisos();throw new Aviso('{{No se pudieron activar. Inténtalo más tarde.}}')}},
-salir:async()=>{await apagaAvisos();cargado=0;D=null;S={p:'entrar',t:'avisos',g:null,correo:'',error:''};pinta(true);await api.salir();return true},
+salir:async()=>{await apagaAvisos();cargado=0;D=null;fotos.olvida();S={p:'entrar',t:'avisos',g:null,correo:'',error:''};pinta(true);await api.salir();return true},
 persona:v=>{S.p='persona';S.per=v;S.dup=null;return true},nueva:v=>{S.p='persona';S.per=null;S.dup=null;S.nuevo={correo:v};return true},
 corrige:()=>{S.nuevo=S.dup;S.dup=null;return true},esOtra:async()=>{await agrega(S.dup);return true},
 esLaMisma:async v=>{const {correo,telefono}=S.dup,c=contacto(v),k={correo:correo||c.correo||null,telefono:telefono||c.telefono||null};
@@ -243,12 +243,12 @@ archivo:async()=>{const a=$('ar').files[0],e=ext(a?.name||'');if(!a)return;
  try{D.archivos.unshift(await api.crear('archivos',{grupo_id:g,nombre:n,ruta,autor:D.yo.id}))}catch(x){api.borrarArchivo(ruta).catch(()=>{});throw x}
  msj('{{Archivo subido}}')},
 pedir:async()=>{await api.funcion('pedir_llamada',{grupo:$('q').value||null});avisa('llamada');msj('{{Pedido enviado}}')}};
-Object.assign(A,fam.A,carga.A);Object.assign(F,fam.F,carga.F);
+Object.assign(A,fam.A,carga.A,fotos.A);Object.assign(F,fam.F,carga.F,fotos.F);
 async function haz(accion,quien){
   if(ocupado)return; ocupado=true; const b=quien.matches('form')?quien.querySelector('.b'):quien; b.disabled=true;
   try{pinta(await accion())}
   catch(e){b.disabled=false;
-    if(e instanceof api.SinSesion){apagaAvisos();cargado=0;D=null;S.p='entrar';S.error='{{Tu sesión terminó. Entra otra vez.}}';pinta(true)}
+    if(e instanceof api.SinSesion){apagaAvisos();cargado=0;D=null;fotos.olvida();S.p='entrar';S.error='{{Tu sesión terminó. Entra otra vez.}}';pinta(true)}
     else if(e instanceof api.SinRed){if(D||S.p==='entrar'||S.p==='codigo')msj('{{No hay conexión. No se guardó.}}');else{S.p='sinred';pinta(true)}}
     else if(e instanceof Aviso)msj(e.message);
     else if(e.codigo==='23505')msj('{{Eso ya existe. Cierra y abre la App para ver lo último.}}');
@@ -263,11 +263,11 @@ const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 document.addEventListener('input',e=>{if(e.target.id==='bu')for(const x of $('lp').children)x.hidden=!llano(x.dataset.n).includes(llano(e.target.value.trim()))});
 document.addEventListener('submit',e=>{e.preventDefault();haz(()=>F[e.target.dataset.f](e.target),e.target)});
 // Al volver a la App se traen los cambios, sin borrar lo que se esté escribiendo.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&!['abre','hijo','carga'].includes(S.p)&&!$('ar')&&Date.now()-cargado>60000&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName))haz(async()=>{await cargar()},$('n'))});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&!['abre','hijo','carga','foto'].includes(S.p)&&!$('ar')&&Date.now()-cargado>60000&&!['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName))haz(async()=>{await cargar()},$('n'))});
 
 const ve=v=>{if(D&&['inicio','grupos','seg','familia','personas'].includes(v)&&(v!=='personas'||admin())&&(v!=='seg'||veoSeg())&&(v!=='familia'||D.fam))S.p=v};
 const pide=/^#ver=(\w+)$/.exec(location.hash)?.[1];if(pide)history.replaceState(null,'',location.pathname);
-navigator.serviceWorker?.addEventListener('message',e=>haz(async()=>{if(!D||['abre','hijo','carga'].includes(S.p)||$('ar')?.files.length)return;await cargar();ve(e.data?.ver);return true},$('n')));
+navigator.serviceWorker?.addEventListener('message',e=>haz(async()=>{if(!D||['abre','hijo','carga','foto'].includes(S.p)||$('ar')?.files.length)return;await cargar();ve(e.data?.ver);return true},$('n')));
 pinta(); const enlace=api.deEnlace();
 if(enlace==='error')S.error='{{Ese enlace ya venció. Pide otro.}}';
 if(api.haySesion()){olvidaEspera();haz(async()=>{await cargar();ve(pide);return true},$('v'))}else{const c=enlace==='error'?null:espera();if(c)S.correo=c;S.p=c?'codigo':'entrar';pinta()}
