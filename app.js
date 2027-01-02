@@ -1,7 +1,7 @@
 import C from './config.js';
 import * as api from './api.js?v=5';
-import {EN,trad,lengua,ponLengua} from './idioma.js?v=12';
-import familias from './familias.js?v=4';
+import {EN,trad,lengua,ponLengua} from './idioma.js?v=13';
+import familias from './familias.js?v=5';
 import hacerCarga from './cargar.js?v=1';
 import hacerFotos from './fotos.js?v=3';
 import hacerVivo from './vivo.js?v=3';

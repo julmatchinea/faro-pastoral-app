@@ -17,6 +17,7 @@ export default function ensayo({yo,correo,clases,textos,hoy,claseDe}){
   entrada:x=>entra(x.menor),
   salida:x=>{const p=T.presencias.find(y=>y.id===x.presencia);if(p.mal>=5)return 'bloqueado';if(T.codigos.find(c=>c.presencia_id===p.id)?.codigo!==x.el_codigo){p.mal++;return 'mal'}return sale(p)},
   salida_con_identificacion:x=>sale(T.presencias.find(y=>y.id===x.presencia)),
+  poner_clase:x=>{if(T.presencias.some(p=>p.menor_id===x.menor&&!p.salio))throw Object.assign(new Error(),{codigo:'55006'});const m=T.menores.find(y=>y.id===x.menor),c=T.clases.find(y=>y.id===x.clase);m.clase_fija=x.clase;m.adelantado=!!c&&(Date.parse(hoy)-Date.parse(m.nacimiento))/2629746e3<c.desde_meses},
   retirar_menor:x=>{if(T.presencias.some(p=>p.menor_id===x.menor&&!p.salio))throw Object.assign(new Error(),{codigo:'55006'});for(const t of ['tutores','recogen','presencias'])T[t]=T[t].filter(y=>y.menor_id!==x.menor);T.menores=T.menores.filter(y=>y.id!==x.menor);for(const a of T.autorizaciones)if(a.menor_id===x.menor){a.menor_id=null;a.retirada=ahora()}}};
  const api={lista:async()=>[{texto:(textos[0]||{}).texto}],funcion:async(f,x)=>RPC[f](x),
   crear:async(t,x)=>{const l=[].concat(x).map(y=>({id:id(),creado:ahora(),activa:true,...y}));t==='avisos_clase'?T[t].unshift(...l):T[t].push(...l);return l[0]},
