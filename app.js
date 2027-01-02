@@ -1,9 +1,9 @@
 import C from './config.js';
 import * as api from './api.js?v=5';
-import {EN,trad,lengua,ponLengua} from './idioma.js?v=11';
-import familias from './familias.js?v=3';
+import {EN,trad,lengua,ponLengua} from './idioma.js?v=12';
+import familias from './familias.js?v=4';
 import hacerCarga from './cargar.js?v=1';
-import hacerFotos from './fotos.js?v=2';
+import hacerFotos from './fotos.js?v=3';
 import hacerVivo from './vivo.js?v=3';
 import hacerResponde from './responde.js?v=2';
 class Aviso extends Error{} // mensaje que se le enseña a la persona
@@ -170,7 +170,7 @@ grupo:()=>{const g=grupo(S.g),lid=pastor()||dirijo(g.id),l=lideres(g.id),dentro=
  asist:()=>{const m=miembros(g.id).filter(x=>persona(x.persona_id)).sort((a,b)=>nombre(a.persona_id).localeCompare(nombre(b.persona_id),'es')),r=p=>D.asistencia.find(a=>a.grupo_id===g.id&&a.persona_id===p&&a.fecha===hoy());
   return `<h2>{{¿Quién vino hoy?}}</h2><div class="caja">${m.map(x=>{const a=r(x.persona_id),n=nombre(x.persona_id);return `<div class="fila"><div class="ini">${ini(n)}</div><div><b>${esc(n)}</b></div><button class="marca" data-a="vino" data-v="${x.persona_id}" aria-pressed="${!!a?.vino}" aria-label="${esc(n)}: ${a?a.vino?'{{vino}}':'{{faltó}}':'{{sin marcar}}'}">${a?a.vino?'{{Vino}}':'{{Faltó}}':'{{Marcar}}'}</button></div>`}).join('')}</div><p class="nota">{{Vinieron}} ${m.filter(x=>r(x.persona_id)?.vino).length} {{de}} ${m.length}. {{Se guarda solo.}}</p>`}};
  const n=t.findIndex(x=>x[0]===S.t),dx=S.dx||0;
- return `<div class="gp ${S.ent?'ent':''}" style="${fotos.tema(g)}"><div class="gbar"><button class="red" data-a="ir" data-v="grupos" aria-label="{{Volver}}">${ICO.volver}</button><strong>${esc(g.nombre)}</strong>${lid||admin()?`<button class="red" data-a="cambiaFoto" aria-label="{{Cambiar la foto}}">${ICO.camara}</button>`:'<i></i>'}</div><div class="heroe"><div class="im" ${fotos.estilo(g)}></div><div class="tx"><h1>${esc(g.nombre)}</h1><p>${miembros(g.id).length} ${miembros(g.id).length===1?'{{persona}}':'{{personas}}'} · ${l.length?'{{Líder:}} '+esc(l.join(', ')):'{{Sin líder todavía}}'}</p></div></div><div class="gtabs"><div role="tablist" style="--t:${n};--a:${n-dx}"><i class="${dx?'va':''}"></i>${t.map((x,i)=>`<button role="tab" style="grid-column:${i+1}" aria-selected="${n===i}" data-a="pest" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div><div id="pan" class="${dx?'mov':''}" style="--dx:${Math.sign(dx)}">${c[S.t]()}</div>${lid&&S.t==='avisos'?`<form class="escribe" data-f="aviso"><textarea id="av" rows="1" maxlength="2000" required placeholder="{{Escribe al grupo}}" aria-label="{{Escribir al grupo}}"></textarea><button class="b" aria-label="{{Publicar aviso}}">${ICO.enviar}</button></form>`:''}</div>`},
+ return `<div class="gp ${S.ent?'ent':''}" style="${fotos.tema(g)}"><div class="gbar"><button class="red" data-a="ir" data-v="grupos" aria-label="{{Volver}}">${ICO.volver}</button><strong>${esc(g.nombre)}</strong>${lid||admin()?`<button class="red" data-a="cambiaFoto" aria-label="{{Cambiar la foto}}">${ICO.camara}</button>`:'<i></i>'}</div><div class="heroe"><div class="im" ${fotos.estilo(g)}></div><div class="tx"><h1>${esc(g.nombre)}</h1><p>${miembros(g.id).length} ${miembros(g.id).length===1?'{{persona}}':'{{personas}}'} · ${l.length?'{{Líder:}} '+esc(l.join(', ')):'{{Sin líder todavía}}'}</p></div></div>${fam.boton(g.id)}<div class="gtabs"><div role="tablist" style="--t:${n};--a:${n-dx}"><i class="${dx?'va':''}"></i>${t.map((x,i)=>`<button role="tab" style="grid-column:${i+1}" aria-selected="${n===i}" data-a="pest" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div><div id="pan" class="${dx?'mov':''}" style="--dx:${Math.sign(dx)}">${c[S.t]()}</div>${lid&&S.t==='avisos'?`<form class="escribe" data-f="aviso"><textarea id="av" rows="1" maxlength="2000" required placeholder="{{Escribe al grupo}}" aria-label="{{Escribir al grupo}}"></textarea><button class="b" aria-label="{{Publicar aviso}}">${ICO.enviar}</button></form>`:''}</div>`},
 cal:()=>`<div class="gp casa calen"><header class="alto"><h1>{{Calendario}}</h1><img src="img/logo.png" alt="${esc(C.iglesia)}"></header><section>${admin()?nuevaFecha(C.calendario?'{{Agregar una fecha solo en la App}}':'{{Agregar una fecha de la iglesia}}'):''}<div id="cl">${listaCal()}</div></section></div>`,
 abre:()=>{const gente=orden(D.personas.filter(p=>p.activa&&p.id!==D.yo.id&&(pastor()||susGrupos(p.id).length))),p=gente.find(x=>x.id===S.sp),g=p?susGrupos(p.id):[],n=S.sn||{},ya=p?porAtender().filter(x=>x.persona_id===p.id):[];
  if(p&&!(n.g===''&&pastor())&&!g.some(x=>x.id===n.g))n.g=g[0]?.id||'';
@@ -189,7 +189,7 @@ function panel(){const v=porAtender(),u=D.asistencia[0]?.fecha,a=D.asistencia.fi
 
 // Imprimir: la hoja se arma aparte y solo se ve en el papel.
 const imprime=h=>{$('imp').innerHTML=trad(h);setTimeout(()=>window.print(),80)};
-const fam=familias({get D(){return D},get S(){return S},api,C,$,esc,ini,cab,nada,quita,msj,Aviso,orden,persona,nombre,contacto,pastor,admin,refresca,avisa,trad,hora,f,fecha,cuando,hoy,imprime,lengua:()=>lengua});
+const fam=familias({get D(){return D},get S(){return S},api,C,$,esc,ini,cab,nada,quita,msj,Aviso,orden,persona,nombre,contacto,pastor,admin,refresca,avisa,trad,hora,f,fecha,cuando,hoy,imprime,lengua:()=>lengua,grupo,dirijo,get fotos(){return fotos}});
 const carga=hacerCarga({get D(){return D},get S(){return S},api,$,esc,cab,msj,Aviso,admin,refresca,trad,cargar});
 const fotos=hacerFotos({ICO,get D(){return D},get S(){return S},api,$,esc,cab,msj,Aviso});
 const NADA=Symbol(); // una acción que la devuelve deja la pantalla como está

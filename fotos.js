@@ -1,7 +1,7 @@
 // La foto de cada grupo: una propia, que se cambia desde el teléfono, o la que trae la App.
 const K='faro-foto-',BUENA=/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/,ANCHO=900,ALTO=1200,TOPE=390000;
 // Foto de fábrica y tres colores (vivo, fuerte y hondo; sobre los dos últimos el texto va en blanco), según el nombre del grupo.
-const CARA=[[/discipul/i,'discipulado','#ff7a2e','#b84000','#7a2c02'],[/ujier/i,'ujieres','#00d3ac','#00705b','#02503f'],[/dama|mujer/i,'damas','#ff4d9d','#b3125c','#7a0d40'],[/caballero|hombre/i,'caballeros','#4d8dff','#1746c7','#0f2f8a']];
+const CARA=[[/discipul/i,'discipulado','#ff7a2e','#b84000','#7a2c02'],[/ujier/i,'ujieres','#00d3ac','#00705b','#02503f'],[/dama|mujer/i,'damas','#ff4d9d','#b3125c','#7a0d40'],[/caballero|hombre/i,'caballeros','#4d8dff','#1746c7','#0f2f8a'],[/niñ/i,'ninos','#ff8a73','#c8321f','#7d1a0e'],[/j[oó]ven(?!.*adult)|juvenil/i,'jovenes','#a67bff','#6730c4','#3d1a7a']];
 // Los demás grupos: la foto de servidores y un color propio que no cambia, sacado de su número.
 const OTROS=[['#ffb000','#8a5a00','#573800'],['#a67bff','#6730c4','#3d1a7a'],['#20c4e8','#00687f','#00404f'],['#ff6b6b','#b0202b','#6c0f17']];
 const cara=g=>CARA.find(c=>c[0].test(g.nombre))||[0,'servidores',...OTROS[parseInt(g.id.slice(0,6),16)%OTROS.length]];
